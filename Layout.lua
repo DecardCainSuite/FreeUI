@@ -44,9 +44,10 @@ ns.LAYOUT = {
     -- bottom right: damage / healing / threat meters in a column against the edge; the Loot window (Free Chat's
     -- session window, shown only when there is loot) at their left, or on top of them when there is no room;
     -- bags and tooltips open above
-    { key = "MT:damage", label = "Damage", point = "BOTTOMRIGHT", x = -4, y = 160, w = 230, h = 75 },
-    { key = "MT:heal", label = "Healing", point = "BOTTOMRIGHT", x = -4, y = 82, w = 230, h = 75 },
-    { key = "FT:meter", label = "Threat", point = "BOTTOMRIGHT", x = -4, y = 4, w = 230, h = 75 },
+    -- (the meters are square, side by side: a header and at least 5 bars each; size from ns.LayoutFit)
+    { key = "MT:damage", label = "Damage", point = "BOTTOMRIGHT", meter = 3, y = 4 },
+    { key = "MT:heal", label = "Healing", point = "BOTTOMRIGHT", meter = 2, y = 4 },
+    { key = "FT:meter", label = "Threat", point = "BOTTOMRIGHT", meter = 1, y = 4 },
     { key = "CHAT:gains", label = "Loot (when there is loot)", point = "BOTTOMRIGHT", loot = true, w = 400, h = 180 },
     { key = "BG:bags", label = "Bags (when open)", point = "BOTTOMRIGHT", x = -4, y = 243, w = 520, h = 330, free = true },
     { key = "TT:anchor", label = "Tooltip", point = "BOTTOMRIGHT", x = -4, y = 243, w = 250, h = 100, free = true },
@@ -98,7 +99,9 @@ end
 --  pack: how many extra chat windows fit side by side at the left (0 with tabs), loot: where the Loot window goes
 --        ("pack" = 4th window of the pack, "left" = left of the meters, "top" = on top of the meters).
 local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (bar 3 / bar 2 included) and a margin
-local CHAT_W, SIDE_W, BAR5_W, METER_W, LOOT_W = 544, 400, 28, 230, 400
+local CHAT_W, SIDE_W, BAR5_W, LOOT_W = 544, 400, 28, 400
+-- meters: square, a 22-px header and at least 5 bars of 20 px (+ margins) = 130 px at the least, 200 when there is room
+local METER_MAX, METER_MIN = 200, 130
 local PLAYER_LEFT = 321 + 140             -- player frame's left edge, from the centre
 function ns.LayoutFit(W, chat)
     local room = W / 2 - BARS_HALF      -- from one edge to the centre bars
@@ -112,11 +115,15 @@ function ns.LayoutFit(W, chat)
         if pack == 3 then loot = "pack" end
         if pack == 0 then chat = "tabs" end
     end
+    -- three square meters side by side against the right edge
+    local meter = math.max(METER_MIN, math.min(METER_MAX, math.floor((room - 4 - 12) / 3)))
+    local metersW = 3 * meter + 8
     if not loot then
-        loot = (4 + METER_W + 4 + LOOT_W + 4 <= room) and "left" or "top"
+        loot = (4 + metersW + 4 + LOOT_W + 4 <= room) and "left" or "top"
     end
-    return row, chat, pack, loot
+    return row, chat, pack, loot, meter
 end
+ns.METER_MIN = METER_MIN
 
 -- centre-origin rectangle { cx, cy, w, h } from a point and offset
 local function Rect(point, x, y, w, h, W, H)
@@ -146,7 +153,7 @@ end
 function ns.ComputeLayout(W, H, opts)
     local o = {}
     for k, v in pairs(opts or {}) do o[k] = v end
-    o.row, o.chat, o.pack, o.loot = ns.LayoutFit(W, o.chat or "tabs")
+    o.row, o.chat, o.pack, o.loot, o.meter = ns.LayoutFit(W, o.chat or "tabs")
     opts = o
     local els, byKey = {}, {}
     for _, e in ipairs(ns.LAYOUT) do
@@ -154,6 +161,7 @@ function ns.ComputeLayout(W, H, opts)
             local c = {}
             for k, v in pairs(e) do c[k] = v end
             if type(c.h) == "function" then c.h = c.h(W, H, opts) end
+            if c.meter then c.w, c.h = o.meter, o.meter end
             els[#els + 1] = c; byKey[c.key] = c
         end
     end
@@ -164,15 +172,18 @@ function ns.ComputeLayout(W, H, opts)
     local lastPack = "CHAT:main"
     for _, e in ipairs(els) do
         local x, y = e.x, e.y
-        if e.pack then
+        local M = opts.meter
+        if e.meter then
+            x = -(4 + (e.meter - 1) * (M + 4))
+        elseif e.pack then
             x = RightEdge(packKeys[e.pack]) + 4
             lastPack = e.key
         elseif e.loot then
             if opts.loot == "pack" then
                 e.point = "BOTTOMLEFT"; x = RightEdge(lastPack) + 4; y = 4; e.h = 231; e.w = SIDE_W
                 lastPack = e.key
-            elseif opts.loot == "left" then x = -(4 + METER_W + 4); y = 4
-            else x = -4; y = 243 end
+            elseif opts.loot == "left" then x = -(4 + 3 * (M + 4)); y = 4
+            else x = -4; y = 4 + M + 4 end
         end
         if e.after ~= "PACK" then rects[e.key] = Rect(e.point, x, y, e.w, e.h, W, H) end
     end
@@ -180,12 +191,11 @@ function ns.ComputeLayout(W, H, opts)
     for _, e in ipairs(els) do
         if e.after == "PACK" then rects[e.key] = Rect(e.point, RightEdge(lastPack) + 4, e.y, e.w, e.h, W, H) end
     end
-    -- bags and tooltips open above the Loot window when it sits on top of the meters
-    if opts.loot == "top" then
-        for _, k in ipairs({ "BG:bags", "TT:anchor" }) do
-            local e = byKey[k]
-            if e then rects[k] = Rect(e.point, -4, 243 + 180 + 4, e.w, e.h, W, H) end
-        end
+    -- bags and tooltips open above the meters (and above the Loot window when it sits on top of them)
+    local above = 4 + opts.meter + 4 + ((opts.loot == "top") and (180 + 4) or 0)
+    for _, k in ipairs({ "BG:bags", "TT:anchor" }) do
+        local e = byKey[k]
+        if e then rects[k] = Rect(e.point, -4, above, e.w, e.h, W, H) end
     end
     -- resolver
     local prio = {}
