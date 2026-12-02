@@ -93,18 +93,51 @@ local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Choose yo
                      icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 660 })
 kit.o.tabs = { { "modules", "Modules" } }
 
+-- enable state as the game sees it for a character (nil = "all characters"); nil if the client cannot say
+local function StateFor(id, who)
+    local ES = A("GetAddOnEnableState")
+    if not ES then return nil end
+    local ok, v
+    if C_AddOns and C_AddOns.GetAddOnEnableState then ok, v = pcall(ES, id, who) else ok, v = pcall(ES, who, id) end
+    if ok then return v end
+end
+
+-- Every call and its result goes into FreeUICharDB.debug (read with /freeui debug): Apply did not take on
+-- Forever (03/12) and the reason must come from the game itself. Each change is tried for this character, then
+-- for all characters, then with the old global function, until the game's own state says it took.
+local function Change(id, on, who, log)
+    local tries = {
+        { "C_AddOns", C_AddOns and (on and C_AddOns.EnableAddOn or C_AddOns.DisableAddOn), who },
+        { "C_AddOns all", C_AddOns and (on and C_AddOns.EnableAddOn or C_AddOns.DisableAddOn), nil },
+        { "global", on and _G.EnableAddOn or _G.DisableAddOn, who },
+        { "global all", on and _G.EnableAddOn or _G.DisableAddOn, nil },
+    }
+    for _, t in ipairs(tries) do
+        if t[2] then
+            local ok, err = pcall(t[2], id, t[3])
+            local now, all = StateFor(id, who), StateFor(id, nil)
+            log[#log + 1] = string.format("%s %s via %s(%s): %s%s, state now %s / all %s", on and "enable" or "disable", id, t[1],
+                tostring(t[3]), ok and "ok" or "ERROR ", ok and "" or tostring(err), tostring(now), tostring(all))
+            local took = now ~= nil and ((on and now > 0) or (not on and now == 0))
+            if took then return true end
+        end
+    end
+    return false
+end
+
 local function Apply(allChars)
     local state = {}
     for _, m in ipairs(ns.MODULES) do state[m.id] = State(m.id) end
     local en, dis = ns.Plan(ns.MODULES, state, want)
     local who = (not allChars) and UnitName("player") or nil
-    for _, id in ipairs(en) do pcall(EnableA, id, who) end
-    for _, id in ipairs(dis) do pcall(DisableA, id, who) end
+    local log = { "Apply for " .. tostring(who) .. " at " .. date("%H:%M:%S") .. " (SaveAddOns: " .. tostring(A("SaveAddOns") ~= nil) .. ")" }
+    for _, id in ipairs(en) do Change(id, true, who, log) end
+    for _, id in ipairs(dis) do Change(id, false, who, log) end
     -- the game keeps the new states only once they are saved (its own AddOns list does this on "Okay")
     local save = A("SaveAddOns")
-    if save then pcall(save) end
+    if save then local ok, err = pcall(save); log[#log + 1] = "SaveAddOns: " .. (ok and "ok" or tostring(err)) end
     if db then
-        db.seen = true
+        db.debug = log
         db.applied = { enable = en, disable = dis }   -- checked after the reload
         if not db.wizardOffered then db.openSetup = true end
     end
@@ -222,7 +255,13 @@ ev:SetScript("OnEvent", function(_, event, name)
             local bad = {}
             for _, id in ipairs(db.applied.disable or {}) do if Loaded(id) then bad[#bad + 1] = id end end
             for _, id in ipairs(db.applied.enable or {}) do if not Loaded(id) then bad[#bad + 1] = id end end
-            if #bad > 0 then Print("the game did not take these changes: " .. table.concat(bad, ", ") .. ". Try the game's AddOns list (Esc > AddOns).")
+            if #bad > 0 then
+                Print("the game did not take these changes: " .. table.concat(bad, ", ") .. ". Details: /freeui debug. The chooser opens again.")
+                db.seen = nil; db.openSetup = nil
+            else
+                db.seen = true
+            end
+            if #bad > 0 then
             elseif (#(db.applied.disable or {}) + #(db.applied.enable or {})) > 0 then Print("modules updated.") end
             db.applied = nil
         end
@@ -239,4 +278,10 @@ end)
 
 SLASH_FREEUI1 = "/freeui"
 SLASH_FREEUI2 = "/fui"
-SlashCmdList.FREEUI = function() ns.Open() end
+SlashCmdList.FREEUI = function(msg)
+    if msg and msg:lower():match("^%s*debug") then
+        for _, l in ipairs((db and db.debug) or { "no Apply recorded yet" }) do Print(l) end
+        return
+    end
+    ns.Open()
+end
