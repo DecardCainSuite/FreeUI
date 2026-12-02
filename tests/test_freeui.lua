@@ -13,7 +13,7 @@ C_AddOns = { GetAddOnInfo = function(id) if id == "FreeBars" then return id, "",
              IsAddOnLoaded = function() return false end, GetAddOnEnableState = function() return 2 end,
              EnableAddOn = function() end, DisableAddOn = function(id) DISABLED = id end }
 FIRE("ADDON_LOADED", "FreeUI"); FIRE("PLAYER_LOGIN")
-eq("db", type(FreeUIDB), "table")
+eq("db", type(FreeUICharDB), "table")
 eq("first run timer", TIMERS and #TIMERS or 0, 1)
 SlashCmdList.FREEUI("")
 eq("window", FreeUIModules ~= nil, true)

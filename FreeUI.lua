@@ -106,7 +106,7 @@ local function Apply(allChars)
     if db then
         db.seen = true
         db.applied = { enable = en, disable = dis }   -- checked after the reload
-        if not (FreeHubDB and FreeHubDB.setup and FreeHubDB.setup.done) then db.openSetup = true end
+        if not db.wizardOffered then db.openSetup = true end
     end
 end
 
@@ -160,7 +160,21 @@ local function Build()
     local acl = kit:Text(footer, 13, C.text); acl:SetPoint("LEFT", allOff, "RIGHT", 24, 0); acl:SetText("All my characters")
     local acs = kit:Switch(footer, function() return allChars end, function(v) allChars = v end)
     acs:SetPoint("LEFT", acl, "RIGHT", 10, 0)
-    local later = kit:Button(footer, "Later", 90, false, function() if db then db.seen = true end; if kit.frame.fhEmbedded then return end; kit.frame:Hide() end)
+    local later = kit:Button(footer, "Later", 90, false, function()
+        if db then
+            db.seen = true
+            -- a new character: the layout wizard comes next, once
+            if not db.wizardOffered and FreeHubSetup and FreeHubSetup.Show then
+                db.wizardOffered = true
+                if FreeHub and FreeHub.Hide then FreeHub:Hide() end
+                kit.frame:Hide()
+                FreeHubSetup.Show()
+                return
+            end
+        end
+        if kit.frame.fhEmbedded then return end
+        kit.frame:Hide()
+    end)
     local apply = kit:Button(footer, "Apply and reload", 160, true, function() end)
     apply:SetPoint("RIGHT", -PAD, 0)
     later:SetPoint("RIGHT", apply, "LEFT", -8, 0)
@@ -198,8 +212,9 @@ ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(_, event, name)
     if event == "ADDON_LOADED" and name == ADDON then
-        FreeUIDB = type(FreeUIDB) == "table" and FreeUIDB or {}
-        db = FreeUIDB
+        -- per character: each new character gets the module chooser, then the layout wizard, once
+        FreeUICharDB = type(FreeUICharDB) == "table" and FreeUICharDB or {}
+        db = FreeUICharDB
     elseif event == "PLAYER_LOGIN" then
         Prime()
         -- after Apply: say what took, then the layout wizard if it has never run
@@ -213,6 +228,7 @@ ev:SetScript("OnEvent", function(_, event, name)
         end
         if db and db.openSetup and C_Timer then
             db.openSetup = nil
+            db.wizardOffered = true
             C_Timer.After(4, function() if not InCombatLockdown() and FreeHubSetup and FreeHubSetup.Show then FreeHubSetup.Show() end end)
         end
         if db and not db.seen and C_Timer then

@@ -7,4 +7,5 @@ First version.
 - Warns when another addon already does a module's job (ElvUI, Bartender4, Dominos, Plater, Chattynator, Bagnon...).
 - Apply now saves the choice before the reload (the game kept the modules on), and says after the reload if a change did not take.
 - "Layout wizard" button, and the wizard opens after the first Apply if it has never run.
+- Per character: every new character gets the module chooser at its first login, then the layout wizard (once).
 - Comes back any time: Free Hub > Free UI, or `/freeui`.

@@ -7,7 +7,7 @@
 ## X-Curse-Project-ID: 1847135
 ## IconTexture: Interface\AddOns\FreeUI\Media\icon
 ## Dependencies: FreeHub
-## SavedVariables: FreeUIDB
+## SavedVariablesPerCharacter: FreeUICharDB
 
 Libs\LibStub\LibStub.lua
 Libs\LibFreeUI-1.0\LibFreeUI-1.0.lua
