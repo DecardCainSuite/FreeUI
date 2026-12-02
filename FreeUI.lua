@@ -69,6 +69,7 @@ end
 
 local db
 local want = {}
+local function Loaded(name) local ok, v = pcall(IsLoaded, name); return ok and v and true or false end
 
 local function State(id)
     local name, _, _, loadable, reason = GetInfo(id)
@@ -81,10 +82,11 @@ local function State(id)
         else ok, v = pcall(ES, UnitName("player"), id) end   -- old argument order
         enabled = ok and (v or 0) > 0
     else enabled = loadable and true or false end
-    return { installed = true, enabled = enabled, loaded = IsLoaded(id) }
+    local loaded = Loaded(id)
+    -- a loaded addon is enabled, whatever the enable-state call says (its arguments differ between clients)
+    return { installed = true, enabled = (enabled or loaded) and true or false, loaded = loaded }
 end
 
-local function Loaded(name) local ok, v = pcall(IsLoaded, name); return ok and v and true or false end
 
 -- ------------------------------------------------------------ window
 local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Choose your modules", addon = ADDON,
@@ -98,7 +100,14 @@ local function Apply(allChars)
     local who = (not allChars) and UnitName("player") or nil
     for _, id in ipairs(en) do pcall(EnableA, id, who) end
     for _, id in ipairs(dis) do pcall(DisableA, id, who) end
-    if db then db.seen = true end
+    -- the game keeps the new states only once they are saved (its own AddOns list does this on "Okay")
+    local save = A("SaveAddOns")
+    if save then pcall(save) end
+    if db then
+        db.seen = true
+        db.applied = { enable = en, disable = dis }   -- checked after the reload
+        if not (FreeHubDB and FreeHubDB.setup and FreeHubDB.setup.done) then db.openSetup = true end
+    end
 end
 
 local function Build()
@@ -155,6 +164,10 @@ local function Build()
     local apply = kit:Button(footer, "Apply and reload", 160, true, function() end)
     apply:SetPoint("RIGHT", -PAD, 0)
     later:SetPoint("RIGHT", apply, "LEFT", -8, 0)
+    local wiz = kit:Button(footer, "Layout wizard", 130, false, function()
+        if FreeHubSetup and FreeHubSetup.Show then FreeHubSetup.Show() else Print("needs Free Hub 1.7.") end
+    end)
+    wiz:SetPoint("RIGHT", later, "LEFT", -8, 0)
     if FreeHub and FreeHub.ReloadOverlay then
         local sec = FreeHub:ReloadOverlay(apply, function() Apply(allChars) end)
         if sec then sec:Show() end
@@ -189,6 +202,19 @@ ev:SetScript("OnEvent", function(_, event, name)
         db = FreeUIDB
     elseif event == "PLAYER_LOGIN" then
         Prime()
+        -- after Apply: say what took, then the layout wizard if it has never run
+        if db and db.applied then
+            local bad = {}
+            for _, id in ipairs(db.applied.disable or {}) do if Loaded(id) then bad[#bad + 1] = id end end
+            for _, id in ipairs(db.applied.enable or {}) do if not Loaded(id) then bad[#bad + 1] = id end end
+            if #bad > 0 then Print("the game did not take these changes: " .. table.concat(bad, ", ") .. ". Try the game's AddOns list (Esc > AddOns).")
+            elseif (#(db.applied.disable or {}) + #(db.applied.enable or {})) > 0 then Print("modules updated.") end
+            db.applied = nil
+        end
+        if db and db.openSetup and C_Timer then
+            db.openSetup = nil
+            C_Timer.After(4, function() if not InCombatLockdown() and FreeHubSetup and FreeHubSetup.Show then FreeHubSetup.Show() end end)
+        end
         if db and not db.seen and C_Timer then
             C_Timer.After(3, function() if not InCombatLockdown() then ns.Open() end end)
         end
