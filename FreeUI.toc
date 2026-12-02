@@ -4,6 +4,7 @@
 ## Category: Interface Enhancements
 ## Author: DecardCain
 ## Version: 0.1.0
+## X-Curse-Project-ID: 1847135
 ## IconTexture: Interface\AddOns\FreeUI\Media\icon
 ## Dependencies: FreeHub
 ## SavedVariables: FreeUIDB
