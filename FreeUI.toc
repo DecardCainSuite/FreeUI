@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Free UI
+## Notes: The whole Free suite in one install: choose your modules at the first login, then everything is in Free Hub. /freeui
+## Category: Interface Enhancements
+## Author: DecardCain
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\FreeUI\Media\icon
+## Dependencies: FreeHub
+## SavedVariables: FreeUIDB
+
+Libs\LibStub\LibStub.lua
+Libs\LibFreeUI-1.0\LibFreeUI-1.0.lua
+
+FreeUI.lua

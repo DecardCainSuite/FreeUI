@@ -1,0 +1,23 @@
+package-as: FreeUI
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+# The CurseForge app installs these with Free UI. Projects still in moderation (free-chat, free-bags,
+# free-nameplates, free-tooltip, free-data-bars, free-threat, free-qol) are added here once approved;
+# freeminimap once CurseForge reopens it.
+required-dependencies:
+  - free-hub
+  - freeunitframes
+  - freebars
+  - freeswing
+  - free-auras
+  - freelfg
+  - freeguild
+
+ignore:
+  - README.md
+  - CHANGELOG-history.md
+  - curseforge
+  - tests

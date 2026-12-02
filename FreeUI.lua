@@ -1,0 +1,200 @@
+-- Free UI - the whole Free suite in one install.
+-- On CurseForge this project requires every addon of the suite, so the CurseForge app installs them all. In game,
+-- the first login opens "Choose your modules": every Free addon with a switch; Apply enables / disables them and
+-- reloads the interface (a secure /reload button: ReloadUI() is protected on WoW Forever).
+-- After that, everything is in Free Hub (minimap button): this page is "Free UI · Modules", and Free Hub's setup
+-- wizard places the frames for your screen.
+
+local ADDON, ns = ...
+local UI = LibStub("LibFreeUI-1.0")
+local C = UI.C
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
+local HUBMEDIA = "Interface\\AddOns\\FreeHub\\Media\\"
+
+local PREFIX = "|cffff8a3dFree UI|r: "
+local function Print(msg) print(PREFIX .. tostring(msg)) end
+
+-- the game's addon functions, looked up when used (C_AddOns on this client, the old globals elsewhere)
+local function A(name) return (C_AddOns and C_AddOns[name]) or _G[name] end
+local function GetInfo(id) return A("GetAddOnInfo")(id) end
+local function IsLoaded(id) local f = A("IsAddOnLoaded"); return f and f(id) end
+local function EnableA(id, who) return A("EnableAddOn")(id, who) end
+local function DisableA(id, who) return A("DisableAddOn")(id, who) end
+
+-- the modules, in the order of the suite (Free Hub is required and always on)
+ns.MODULES = {
+    { id = "FreeUnitFrames", label = "Unit Frames", what = "Player, target, party and raid frames on oUF." },
+    { id = "FreeBars",       label = "Action Bars", what = "Nine action bars, paging, fade, key binding mode." },
+    { id = "FreeNameplates", label = "Nameplates",  what = "Clean plates, threat colours, cast bar, debuffs." },
+    { id = "FreeChat",       label = "Chat",        what = "Tidy chat, tabs, URLs, the session ledger." },
+    { id = "FreeMinimap",    label = "Minimap",     what = "Square minimap, region map, quest areas." },
+    { id = "FreeBags",       label = "Bags",        what = "All bags and the bank in compact windows." },
+    { id = "FreeTooltip",    label = "Tooltip",     what = "Class colours, target, item level, health bar." },
+    { id = "FreeDataBars",   label = "Data Bars",   what = "XP, reputation, durability, gold, clock." },
+    { id = "FreeSwing",      label = "Swing Timer", what = "Main hand, off hand and ranged swing bars." },
+    { id = "FreeThreat",     label = "Threat",      what = "Your threat on the target, warnings before a pull." },
+    { id = "FreeAuras",      label = "Auras",       what = "Buff and debuff tracking packs per class." },
+    { id = "FreeQoL",        label = "Quality of Life", what = "Auto-repair, quick loot, small helpers." },
+    { id = "FreeLFG",        label = "Group Finder", what = "Compact group finder list with a live filter." },
+    { id = "FreeGuild",      label = "Guild",       what = "Guild rules, ranks, stats and raids (officers)." },
+}
+
+-- pure: what Apply must do. state[id] = { installed, enabled }, want[id] = true/false
+-- returns lists toEnable, toDisable (installed modules only)
+function ns.Plan(modules, state, want)
+    local en, dis = {}, {}
+    for _, m in ipairs(modules) do
+        local s = state[m.id]
+        if s and s.installed and want[m.id] ~= nil then
+            if want[m.id] and not s.enabled then en[#en + 1] = m.id
+            elseif not want[m.id] and s.enabled then dis[#dis + 1] = m.id end
+        end
+    end
+    return en, dis
+end
+
+-- pure: modules that do the same job as another addon the player runs
+local OVERLAP = {
+    ElvUI = { "FreeUnitFrames", "FreeBars", "FreeNameplates", "FreeChat", "FreeMinimap", "FreeBags", "FreeTooltip", "FreeDataBars" },
+    Bartender4 = { "FreeBars" }, Dominos = { "FreeBars" }, Plater = { "FreeNameplates" }, Chattynator = { "FreeChat" },
+    Bagnon = { "FreeBags" }, BetterBags = { "FreeBags" }, AdiBags = { "FreeBags" }, Baganator = { "FreeBags" },
+}
+function ns.Overlaps(isLoaded)
+    local out = {}
+    for other, list in pairs(OVERLAP) do
+        if isLoaded(other) then for _, id in ipairs(list) do out[id] = out[id] or other end end
+    end
+    return out
+end
+
+local db
+local want = {}
+
+local function State(id)
+    local name, _, _, loadable, reason = GetInfo(id)
+    if not name or reason == "MISSING" then return { installed = false, enabled = false } end
+    local enabled
+    local ES = A("GetAddOnEnableState")
+    if ES then
+        local ok, v
+        if C_AddOns and C_AddOns.GetAddOnEnableState then ok, v = pcall(ES, id, UnitName("player"))
+        else ok, v = pcall(ES, UnitName("player"), id) end   -- old argument order
+        enabled = ok and (v or 0) > 0
+    else enabled = loadable and true or false end
+    return { installed = true, enabled = enabled, loaded = IsLoaded(id) }
+end
+
+local function Loaded(name) local ok, v = pcall(IsLoaded, name); return ok and v and true or false end
+
+-- ------------------------------------------------------------ window
+local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Choose your modules", addon = ADDON,
+                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 660 })
+kit.o.tabs = { { "modules", "Modules" } }
+
+local function Apply(allChars)
+    local state = {}
+    for _, m in ipairs(ns.MODULES) do state[m.id] = State(m.id) end
+    local en, dis = ns.Plan(ns.MODULES, state, want)
+    local who = (not allChars) and UnitName("player") or nil
+    for _, id in ipairs(en) do pcall(EnableA, id, who) end
+    for _, id in ipairs(dis) do pcall(DisableA, id, who) end
+    if db then db.seen = true end
+end
+
+local function Build()
+    local pages, footer = kit:Build()
+    local p = pages.modules
+    local PAD = kit.PAD
+    local colW = kit.COLW
+    local intro = kit:Hint(p, "Every module is installed; keep the ones you want. Switched-off modules are disabled for this character and can come back here any time (Free Hub > Free UI). Apply reloads the interface.", PAD, 0, kit.W - 2 * PAD)
+    kit:Flow(intro, "TOPLEFT", PAD, 0, kit.W - 2 * PAD)
+    local warn = kit:Text(p, 11, C.accent); warn:SetPoint("TOPLEFT", PAD, -30); warn:SetWidth(kit.W - 2 * PAD); warn:SetJustifyH("LEFT")
+    kit:Flow(warn, "TOPLEFT", PAD, -30, kit.W - 2 * PAD)
+    local ROWH = 54
+    for i, m in ipairs(ns.MODULES) do
+        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        local x, y = col == 0 and kit.LX or kit.RX, -52 - row * ROWH
+        local card = CreateFrame("Frame", nil, p)
+        card:SetSize(colW, ROWH - 8); card:SetPoint("TOPLEFT", x, y)
+        kit:Flow(card, "TOPLEFT", x, y, colW)
+        local bg = kit:Fill(card, C.panel); bg:SetAllPoints()
+        local ic = card:CreateTexture(nil, "ARTWORK"); ic:SetSize(32, 32); ic:SetPoint("LEFT", 8, 0)
+        ic:SetTexture(HUBMEDIA .. "icon_" .. m.id:lower())
+        local name = kit:Text(card, 13, C.text); name:SetPoint("TOPLEFT", ic, "TOPRIGHT", 10, -1); name:SetText(m.label)
+        local what = kit:Text(card, 11, C.muted); what:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3); what:SetPoint("RIGHT", card, "RIGHT", -56, 0)
+        what:SetJustifyH("LEFT"); what:SetWordWrap(false)
+        local sw = kit:Switch(card, function() return want[m.id] end, function(v) want[m.id] = v; kit:Refresh() end)
+        sw:SetPoint("RIGHT", -10, 0)
+        local tag = kit:Text(card, 11, C.muted); tag:SetPoint("LEFT", name, "RIGHT", 8, 0)
+        kit:OnRefresh(function()
+            local s = State(m.id)
+            sw:SetShown(s.installed)
+            local over = ns.overlaps and ns.overlaps[m.id]
+            if not s.installed then tag:SetText("not installed"); tag:SetTextColor(unpack(C.muted)); card:SetAlpha(0.5)
+            elseif over and want[m.id] then tag:SetText("also done by " .. over); tag:SetTextColor(unpack(C.accent)); card:SetAlpha(1)
+            elseif want[m.id] ~= s.enabled then tag:SetText(want[m.id] and "will be enabled" or "will be disabled"); tag:SetTextColor(unpack(C.accent)); card:SetAlpha(1)
+            else tag:SetText(""); card:SetAlpha(want[m.id] and 1 or 0.7) end
+        end)
+    end
+    kit:OnRefresh(function()
+        local names = {}
+        for other in pairs(ns.overlapOthers or {}) do names[#names + 1] = other end
+        table.sort(names)
+        warn:SetText(#names > 0 and ("Running " .. table.concat(names, ", ") .. ": the modules marked in orange do the same job, switch one of the two off.") or "")
+    end)
+    -- footer: all on / all off, all characters, apply (secure reload)
+    local allChars = false
+    local allOn = kit:Button(footer, "All on", 80, false, function() for _, m in ipairs(ns.MODULES) do want[m.id] = true end; kit:Refresh() end)
+    allOn:SetPoint("LEFT", PAD, 0)
+    local allOff = kit:Button(footer, "All off", 80, false, function() for _, m in ipairs(ns.MODULES) do want[m.id] = false end; kit:Refresh() end)
+    allOff:SetPoint("LEFT", allOn, "RIGHT", 8, 0)
+    local acl = kit:Text(footer, 13, C.text); acl:SetPoint("LEFT", allOff, "RIGHT", 24, 0); acl:SetText("All my characters")
+    local acs = kit:Switch(footer, function() return allChars end, function(v) allChars = v end)
+    acs:SetPoint("LEFT", acl, "RIGHT", 10, 0)
+    local later = kit:Button(footer, "Later", 90, false, function() if db then db.seen = true end; if kit.frame.fhEmbedded then return end; kit.frame:Hide() end)
+    local apply = kit:Button(footer, "Apply and reload", 160, true, function() end)
+    apply:SetPoint("RIGHT", -PAD, 0)
+    later:SetPoint("RIGHT", apply, "LEFT", -8, 0)
+    if FreeHub and FreeHub.ReloadOverlay then
+        local sec = FreeHub:ReloadOverlay(apply, function() Apply(allChars) end)
+        if sec then sec:Show() end
+    else
+        apply:SetScript("OnClick", function() Apply(allChars); Print("done: type /reload to apply.") end)
+    end
+end
+
+local function DoBuild() if not kit.frame then Build() end end
+kit:RegisterHub("FreeUI", DoBuild)
+
+local function Prime()
+    ns.overlaps = ns.Overlaps(Loaded)
+    ns.overlapOthers = {}
+    for _, other in pairs(ns.overlaps) do ns.overlapOthers[other] = true end
+    for _, m in ipairs(ns.MODULES) do want[m.id] = State(m.id).enabled end
+end
+
+function ns.Open()
+    Prime()
+    if FreeHub and FreeHub.Open and FreeHub.IsRegistered and FreeHub:IsRegistered("FreeUI") then FreeHub:Open("FreeUI")
+    else DoBuild(); kit.frame:Show() end
+    kit:Refresh()
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:SetScript("OnEvent", function(_, event, name)
+    if event == "ADDON_LOADED" and name == ADDON then
+        FreeUIDB = type(FreeUIDB) == "table" and FreeUIDB or {}
+        db = FreeUIDB
+    elseif event == "PLAYER_LOGIN" then
+        Prime()
+        if db and not db.seen and C_Timer then
+            C_Timer.After(3, function() if not InCombatLockdown() then ns.Open() end end)
+        end
+    end
+end)
+
+SLASH_FREEUI1 = "/freeui"
+SLASH_FREEUI2 = "/fui"
+SlashCmdList.FREEUI = function() ns.Open() end
