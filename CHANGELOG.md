@@ -8,4 +8,6 @@ First version.
 - Apply now saves the choice before the reload (the game kept the modules on), and says after the reload if a change did not take.
 - "Layout wizard" button, and the wizard opens after the first Apply if it has never run.
 - Per character: every new character gets the module chooser at its first login, then the layout wizard (once).
+- Switches show what the game will load next time (they could look on for a module already turned off).
+- On this server UnitName gives only the first name, so a change "for this character" can be refused by the game: Free UI checks each change, says which did not take, and keeps the chooser open. "All my characters" changes them all.
 - Comes back any time: Free Hub > Free UI, or `/freeui`.

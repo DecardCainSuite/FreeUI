@@ -71,22 +71,14 @@ local db
 local want = {}
 local function Loaded(name) local ok, v = pcall(IsLoaded, name); return ok and v and true or false end
 
+-- enabled = what the game will load next time for this character: GetAddOnInfo's reason, as in Free Hub.
+-- (GetAddOnEnableState needs a character name, and on this server UnitName gives the first name only.)
 local function State(id)
     local name, _, _, loadable, reason = GetInfo(id)
     if not name or reason == "MISSING" then return { installed = false, enabled = false } end
-    local enabled
-    local ES = A("GetAddOnEnableState")
-    if ES then
-        local ok, v
-        if C_AddOns and C_AddOns.GetAddOnEnableState then ok, v = pcall(ES, id, UnitName("player"))
-        else ok, v = pcall(ES, UnitName("player"), id) end   -- old argument order
-        enabled = ok and (v or 0) > 0
-    else enabled = loadable and true or false end
     local loaded = Loaded(id)
-    -- a loaded addon is enabled, whatever the enable-state call says (its arguments differ between clients)
-    return { installed = true, enabled = (enabled or loaded) and true or false, loaded = loaded }
+    return { installed = true, enabled = reason ~= "DISABLED", loaded = loaded }
 end
-
 
 -- ------------------------------------------------------------ window
 local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Choose your modules", addon = ADDON,
@@ -102,25 +94,40 @@ local function StateFor(id, who)
     if ok then return v end
 end
 
--- Every call and its result goes into FreeUICharDB.debug (read with /freeui debug): Apply did not take on
--- Forever (03/12) and the reason must come from the game itself. Each change is tried for this character, then
--- for all characters, then with the old global function, until the game's own state says it took.
-local function Change(id, on, who, log)
-    local tries = {
-        { "C_AddOns", C_AddOns and (on and C_AddOns.EnableAddOn or C_AddOns.DisableAddOn), who },
-        { "C_AddOns all", C_AddOns and (on and C_AddOns.EnableAddOn or C_AddOns.DisableAddOn), nil },
-        { "global", on and _G.EnableAddOn or _G.DisableAddOn, who },
-        { "global all", on and _G.EnableAddOn or _G.DisableAddOn, nil },
-    }
-    for _, t in ipairs(tries) do
-        if t[2] then
-            local ok, err = pcall(t[2], id, t[3])
-            local now, all = StateFor(id, who), StateFor(id, nil)
-            log[#log + 1] = string.format("%s %s via %s(%s): %s%s, state now %s / all %s", on and "enable" or "disable", id, t[1],
-                tostring(t[3]), ok and "ok" or "ERROR ", ok and "" or tostring(err), tostring(now), tostring(all))
-            local took = now ~= nil and ((on and now > 0) or (not on and now == 0))
-            if took then return true end
-        end
+-- Every call and its result goes into FreeUICharDB.debug (/freeui debug).
+-- Found on 03/12: names have a space on this server and UnitName("player") gives the first name only ("Eazrd" for
+-- "Eazrd Xcbxcb"), so "this character" calls went to a character that does not exist. Each change is now checked
+-- with the game's own state (GetAddOnInfo); names are tried in turn, then "all characters" as the last resort.
+local function Took(id, on)
+    local _, _, _, _, reason = GetInfo(id)
+    if on then return reason ~= "DISABLED" end
+    return reason == "DISABLED"
+end
+local function Names()
+    local out, seen = {}, {}
+    local function add(n) if type(n) == "string" and n ~= "" and not seen[n] then seen[n] = true; out[#out + 1] = n end end
+    add(UnitName("player"))
+    if UnitFullName then add((UnitFullName("player"))) end
+    if GetUnitName then add(GetUnitName("player", false)) end
+    if UnitPVPName then add(UnitPVPName("player")) end
+    -- "First Last" from the character folder spelling, when some call gives it with a hyphen
+    for i = 1, #out do if out[i]:find("-") then add((out[i]:gsub("-", " "))) end end
+    return out
+end
+local function Change(id, on, allChars, log)
+    local f = A(on and "EnableAddOn" or "DisableAddOn")
+    if not f then log[#log + 1] = "no Enable/DisableAddOn on this client"; return false end
+    local tries = {}
+    if not allChars then for _, n in ipairs(Names()) do tries[#tries + 1] = n end end
+    -- all characters only when asked: falling back to it would also switch the addon on or off on characters
+    -- where the player chose otherwise (ElvUI characters...)
+    if allChars then tries[#tries + 1] = false end
+    for _, who in ipairs(tries) do
+        local ok, err = pcall(f, id, who or nil)
+        local took = ok and Took(id, on)
+        log[#log + 1] = string.format("%s %s for %s: %s", on and "enable" or "disable", id, who or "all characters",
+            ok and (took and "took" or "no effect") or ("ERROR " .. tostring(err)))
+        if took then return true, who == false end
     end
     return false
 end
@@ -129,16 +136,16 @@ local function Apply(allChars)
     local state = {}
     for _, m in ipairs(ns.MODULES) do state[m.id] = State(m.id) end
     local en, dis = ns.Plan(ns.MODULES, state, want)
-    local who = (not allChars) and UnitName("player") or nil
-    local log = { "Apply for " .. tostring(who) .. " at " .. date("%H:%M:%S") .. " (SaveAddOns: " .. tostring(A("SaveAddOns") ~= nil) .. ")" }
-    for _, id in ipairs(en) do Change(id, true, who, log) end
-    for _, id in ipairs(dis) do Change(id, false, who, log) end
+    local log = { "Apply at " .. date("%H:%M:%S") .. ", names tried: " .. table.concat(Names(), ", ") }
+    local forAll = false
+    for _, id in ipairs(en) do local _, all = Change(id, true, allChars, log); forAll = forAll or (all and not allChars) end
+    for _, id in ipairs(dis) do local _, all = Change(id, false, allChars, log); forAll = forAll or (all and not allChars) end
     -- the game keeps the new states only once they are saved (its own AddOns list does this on "Okay")
     local save = A("SaveAddOns")
     if save then local ok, err = pcall(save); log[#log + 1] = "SaveAddOns: " .. (ok and "ok" or tostring(err)) end
     if db then
         db.debug = log
-        db.applied = { enable = en, disable = dis }   -- checked after the reload
+        db.applied = { enable = en, disable = dis, forAll = forAll }   -- checked after the reload
         if not db.wizardOffered then db.openSetup = true end
     end
 end
@@ -256,10 +263,11 @@ ev:SetScript("OnEvent", function(_, event, name)
             for _, id in ipairs(db.applied.disable or {}) do if Loaded(id) then bad[#bad + 1] = id end end
             for _, id in ipairs(db.applied.enable or {}) do if not Loaded(id) then bad[#bad + 1] = id end end
             if #bad > 0 then
-                Print("the game did not take these changes: " .. table.concat(bad, ", ") .. ". Details: /freeui debug. The chooser opens again.")
+                Print("the game did not take these changes for this character: " .. table.concat(bad, ", ") .. ". On this server an addon cannot name a character whose name has a space: switch on \"All my characters\" (it changes every character), or use the game's AddOns list. Details: /freeui debug.")
                 db.seen = nil; db.openSetup = nil
             else
                 db.seen = true
+                if db.applied.forAll then Print("the game would not take a change for this character alone: it was made for all your characters.") end
             end
             if #bad > 0 then
             elseif (#(db.applied.disable or {}) + #(db.applied.enable or {})) > 0 then Print("modules updated.") end
