@@ -32,9 +32,12 @@ ns.LAYOUT = {
     { key = "DB:xp", label = "XP", point = "TOP", x = 0, y = -4, w = 580, h = 16 },
     -- right: quests, boss frames left of them
     -- quests end above the unit frames' band (shorter on short screens); boss frames beside them
-    { key = "QT:tracker", label = "Quests", point = "TOPRIGHT", x = -4, y = -40, w = 280,
-      h = function(W, H) return math.min(620, H - 40 - 570) end },
-    { key = "UF:boss", label = "Boss", point = "TOPRIGHT", x = -292, y = -40, w = 220, h = 313 },
+    -- the game's own buff frame, complete, in the top-right corner (the filtered ones stay near the player);
+    -- quests below it, boss frames at their left
+    { key = "AU:native", label = "Buffs (game, all)", point = "TOPRIGHT", x = -4, y = -4, w = 420, h = 100 },
+    { key = "QT:tracker", label = "Quests", point = "TOPRIGHT", x = -4, y = -112, w = 280,
+      h = function(W, H, o) return math.min(560, H - 112 - (570 - o.dy)) end },
+    { key = "UF:boss", label = "Boss", point = "TOPRIGHT", x = -292, y = -112, w = 220, h = 313 },
     -- bottom left: the chat pack. Tabs: one window. Side by side: main, Guild, Whispers, Loot, as many as fit
     -- (Loot goes to the bottom-right corner when it does not fit here). Then the vertical bar 5.
     { key = "CHAT:main", label = "Chat", point = "BOTTOMLEFT", x = 4, y = 4, w = 544, h = 231 },
@@ -55,7 +58,8 @@ ns.LAYOUT = {
     { key = "MT:damage", label = "Damage", point = "BOTTOMRIGHT", meter = 3, y = 4 },
     { key = "MT:heal", label = "Healing", point = "BOTTOMRIGHT", meter = 2, y = 4 },
     { key = "FT:meter", label = "Threat", point = "BOTTOMRIGHT", meter = 1, y = 4 },
-    { key = "CHAT:gains", label = "Loot (when there is loot)", point = "BOTTOMRIGHT", loot = true, w = 400, h = 180 },
+    -- the "Log" window (Free Chat's session / gains window): a tab of the chat, or the 4th window of the pack
+    { key = "CHAT:gains", label = "Log", point = "BOTTOMLEFT", loot = true, w = 400, h = 180 },
     { key = "BG:bags", label = "Bags (when open)", point = "BOTTOMRIGHT", x = -4, y = 243, w = 520, h = 330, free = true },
     { key = "BG:bank", label = "Bank (when open)", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 520, h = 330, free = true },
     { key = "TT:anchor", label = "Tooltip", point = "BOTTOMRIGHT", x = -4, y = 243, w = 250, h = 100, free = true },
@@ -74,13 +78,15 @@ ns.LAYOUT = {
     { key = "UF:pet", label = "Pet", point = "BOTTOM", x = -344, y = 418, w = 140, h = 28 },
     { key = "UF:party", label = "Party", point = "BOTTOM", x = -725, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
     { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 220, h = 319, group = "group", when = { row = "narrow" } },
+    -- class resource (combo points, holy power, second power bar...) above the cast bar, between player and target
+    { key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 534, w = 250, h = 14 },
     { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 378, w = 297, h = 26 },
     { key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 320, y = 455, w = 280, h = 18 },
     { key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -367, y = 548, w = 496, h = 124, when = { row = "wide" } },
     { key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -367, y = 448, w = 496, h = 31, when = { row = "wide" } },
     -- narrow screens: the player's auras go right above the player frame, so the raid fits above the meters
-    { key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -200, y = 575, w = 496, h = 124, when = { row = "narrow" } },
-    { key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -200, y = 540, w = 496, h = 31, when = { row = "narrow" } },
+    { key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -200, y = 591, w = 496, h = 124, when = { row = "narrow" } },
+    { key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -200, y = 556, w = 496, h = 31, when = { row = "narrow" } },
     { key = "AB:zone", label = "Zone button", point = "BOTTOM", x = 0, y = 333, w = 52, h = 52, free = true },   -- only in some zones, over the swing bars as in ElvUI
     { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 341, w = 361, h = 14 },
     { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 326, w = 361, h = 14 },
@@ -105,7 +111,7 @@ end
 --  row: "narrow" when the raid above the chat would run into the player frame (narrow raid cells and the player's
 --       auras above the player frame then), "wide" otherwise;
 --  pack: how many extra chat windows fit side by side at the left (0 with tabs), loot: where the Loot window goes
---        ("pack" = 4th window of the pack, "left" = left of the meters, "top" = on top of the meters).
+--        ("pack" = 4th window of the pack, "tab" = a tab of the main chat).
 local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (bar 3 / bar 2 included) and a margin
 local SIDE_W, BAR5_W, LOOT_W = 400, 28, 400
 local RAID_LEFT = 887 + 272              -- the wide raid's left edge, from the centre
@@ -125,11 +131,9 @@ function ns.LayoutFit(W, H, chat)
         if pack == 3 then loot = "pack" end
         if pack == 0 then chat = "tabs" end
     end
+    loot = loot or "tab"            -- otherwise the Log window is a tab of the main chat
     -- the meters: a block of the chat's size against the right edge, 3 windows
     local meter = math.floor((chatW - 8) / 3)
-    if not loot then
-        loot = (4 + chatW + 4 + LOOT_W + 4 <= room) and "left" or "top"
-    end
     return { row = row, chat = chat, pack = pack, loot = loot, meter = meter, short = short, chatW = chatW, chatH = chatH,
              dy = short and SHORT_DY or 0 }
 end
@@ -166,7 +170,7 @@ function ns.ComputeLayout(W, H, opts)
     opts = o
     local els, byKey = {}, {}
     for _, e in ipairs(ns.LAYOUT) do
-        if Want(e, opts) and not (e.pack and e.pack > o.pack) then
+        if Want(e, opts) and not (e.pack and e.pack > o.pack) and not (e.loot and o.loot == "tab") then
             local c = {}
             for k, v in pairs(e) do c[k] = v end
             if type(c.h) == "function" then c.h = c.h(W, H, opts) end
@@ -194,11 +198,9 @@ function ns.ComputeLayout(W, H, opts)
             x = RightEdge(packKeys[e.pack]) + 4
             lastPack = e.key
         elseif e.loot then
-            if opts.loot == "pack" then
-                e.point = "BOTTOMLEFT"; x = RightEdge(lastPack) + 4; y = 4; e.h = opts.chatH; e.w = SIDE_W
-                lastPack = e.key
-            elseif opts.loot == "left" then x = -(4 + opts.chatW + 4); y = 4
-            else x = -4; y = 4 + opts.chatH + 4; e.free = true end   -- on top: shown now and then, over what is there
+            -- only here as the 4th window of the pack (a tab of the main chat otherwise)
+            x = RightEdge(lastPack) + 4; y = 4; e.h = opts.chatH; e.w = SIDE_W
+            lastPack = e.key
         end
         if e.after ~= "PACK" then rects[e.key] = Rect(e.point, x, y, e.w, e.h, W, H) end
     end
@@ -207,7 +209,7 @@ function ns.ComputeLayout(W, H, opts)
         if e.after == "PACK" then rects[e.key] = Rect(e.point, RightEdge(lastPack) + 4, e.y, e.w, e.h, W, H) end
     end
     -- bags and tooltips open above the meters (and above the Loot window when it sits on top of them)
-    local above = 4 + opts.chatH + 4 + ((opts.loot == "top") and (180 + 4) or 0)
+    local above = 4 + opts.chatH + 4
     for _, k in ipairs({ "BG:bags", "TT:anchor" }) do
         local e = byKey[k]
         if e then rects[k] = Rect(e.point, -4, above, e.w, e.h, W, H) end
