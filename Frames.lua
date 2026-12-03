@@ -80,12 +80,28 @@ local function PlaceMeters(places, mode)
         if w.details then
             local inst, TITLE = w.details, 20          -- Details!' title bar sits above its window
             local f = inst.baseframe
+            -- 03/12: Details! put its windows back where it had saved them (its own restore runs after ours, and
+            -- windows stuck together move as one). Now: unstick them, place, save in Details!' own data, restore
+            -- through Details! so it keeps the place, and place again whenever Details! restores on its own (hook below).
+            ns.placingDetails = true
             pcall(function()
+                if inst.snap and next(inst.snap) and inst.Desagrupar then pcall(inst.Desagrupar, inst, -1) end
+                f:ClearAllPoints()
+                f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", e.x, e.y)
+                f:SetSize(e.w, e.h - TITLE)
+                if inst.SaveMainWindowPosition then inst:SaveMainWindowPosition() end
+                if inst.RestoreMainWindowPosition then inst:RestoreMainWindowPosition() end
                 f:ClearAllPoints()
                 f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", e.x, e.y)
                 f:SetSize(e.w, e.h - TITLE)
                 if inst.SaveMainWindowPosition then inst:SaveMainWindowPosition() end
             end)
+            ns.placingDetails = false
+            local D = _G.Details
+            if D and D.RestoreMainWindowPosition and not hooked.detailsRestore then
+                hooked.detailsRestore = true
+                hooksecurefunc(D, "RestoreMainWindowPosition", function() if not ns.placingDetails then ns.QueuePlace(0.3) end end)
+            end
         else
             ok = Put(w.frame, e, 0, "both") and ok
         end
@@ -166,7 +182,7 @@ ev:SetScript("OnEvent", function(_, event, name)
             hooksecurefunc(_G.DamageMeter, "SetupSessionWindow", function() ns.QueuePlace(0.1) end)
             ns.QueuePlace(0.5)
         elseif name == "Details" then
-            ns.QueuePlace(3)
+            ns.QueuePlace(3); C_Timer.After(8, function() ns.QueuePlace(0.1) end)   -- Details! makes its windows late
         end
         return
     end
