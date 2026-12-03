@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Free UI
-## Notes: The whole Free suite in one install: choose your modules at the first login, then everything is in Free Hub. /freeui
+## Notes: The whole Free suite in one install: modules, a layout for your screen and the game's settings in three steps, one reload. /freeui
 ## Category: Interface Enhancements
 ## Author: DecardCain
 ## Version: 0.1.0
@@ -14,4 +14,5 @@ Libs\LibFreeUI-1.0\LibFreeUI-1.0.lua
 Libs\LibFreeLayout-1.0\LibFreeLayout-1.0.lua
 
 Layout.lua
+Frames.lua
 FreeUI.lua

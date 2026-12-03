@@ -8,7 +8,7 @@
 --   * a row of the bottom-left corner (chat, extra windows, side bar, meters) is laid out left to right;
 --   * then a resolver moves lower-priority elements the shortest way until nothing overlaps that should not.
 -- Source: the author's own interface (built from his settings on 02/12), with his changes:
--- minimap on the whole left column, quests on the right, damage / heal / threat meters in the bottom-left corner,
+-- minimap on the whole left column, quests on the right, damage / heal / threat meters in the bottom-right corner,
 -- no game XP bar, micro menu or bag bar (Free Data Bars), bags and session loot in the bottom-right corner.
 -- Pure Lua (no game call): tested outside the game, the same code runs in it.
 
@@ -91,13 +91,23 @@ ns.LAYOUT = {
     { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 341, w = 361, h = 14 },
     { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 326, w = 361, h = 14 },
     { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 413, w = 297, h = 14 },
+    -- the game's own frames of the top centre, stacked under the XP bar (Thibault, 03/12: "tu peux ranger en haut")
+    { key = "GF:widgets", label = "Zone status", point = "TOP", x = 0, y = -26, w = 400, h = 48 },
+    { key = "GF:mirror", label = "Breath / fatigue", point = "TOP", x = 0, y = -78, w = 280, h = 58 },
+    { key = "GF:errors", label = "Errors", point = "TOP", x = 0, y = -140, w = 512, h = 60 },
+    { key = "GF:raidwarn", label = "Raid warnings", point = "TOP", x = 0, y = -204, w = 512, h = 70 },
+    { key = "GF:alerts", label = "Alerts, loot rolls", point = "TOP", x = 0, y = -278, w = 400, h = 100 },
+    { key = "GF:loc", label = "Loss of control", point = "TOP", x = 0, y = -382, w = 256, h = 58 },
+    -- the vehicle exit button right of bar 2
+    { key = "GF:vehicle", label = "Leave vehicle", point = "BOTTOM", x = 292, y = 19, w = 32, h = 32 },
 }
 
 -- who keeps its place when two collide (first never moves)
 ns.LAYOUT_PRIORITY = { "CHAT:main", "FMM:minimap", "AB:bar1", "AB:bar6", "AB:bar4", "AB:bar3", "AB:bar2", "DB:dt", "AB:pet",
     "DB:xp", "UF:player", "UF:target", "UF:castbar", "UF:targetcast", "UF:pet", "UF:targettarget", "UF:focus", "FS:MH", "FS:OH",
     "FS:RG", "AU:buffs", "AU:debuffs", "AB:zone", "QT:tracker", "MT:damage", "MT:heal", "FT:meter", "AB:bar5", "CHAT:gains",
-    "UF:party", "UF:raid", "UF:raid2", "UF:boss", "AB:stance", "QT:lfg", "CHAT:guild", "CHAT:whisper" }
+    "UF:party", "UF:raid", "UF:raid2", "UF:boss", "AB:stance", "QT:lfg", "CHAT:guild", "CHAT:whisper", "GF:widgets",
+    "GF:mirror", "GF:errors", "GF:raidwarn", "GF:alerts", "GF:loc", "GF:vehicle" }
 
 local GAP = -1
 
@@ -274,6 +284,9 @@ end
 
 -- the screen in pixels, as Free Hub's wizard finds it (several sources on Forever); nil when unknown
 function ns.ScreenPixels()
+    -- the size the player picked in the Layout step (when the game does not give it, or gives the wrong one)
+    local pick = FreeUICharDB and FreeUICharDB.screen
+    if type(pick) == "table" and tonumber(pick[1]) and tonumber(pick[2]) then return pick[1], pick[2] end
     if FreeHubSetup and FreeHubSetup.ScreenSize then
         local ok, w, h = pcall(FreeHubSetup.ScreenSize)
         if ok and w and h then return w, h end

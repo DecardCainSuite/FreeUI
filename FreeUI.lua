@@ -1,9 +1,11 @@
 -- Free UI - the whole Free suite in one install.
 -- On CurseForge this project requires every addon of the suite, so the CurseForge app installs them all. In game,
--- the first login opens "Choose your modules": every Free addon with a switch; Apply enables / disables them and
--- reloads the interface (a secure /reload button: ReloadUI() is protected on WoW Forever).
--- After that, everything is in Free Hub (minimap button): this page is "Free UI · Modules", and Free Hub's setup
--- wizard places the frames for your screen.
+-- the first login opens one window in three steps, with a single reload at the end:
+--   1. Modules: every Free addon with a switch (enabled / disabled for this character);
+--   2. Layout: the Free UI layout for this screen (pixel-perfect scale, each module on a "Free UI" profile, the
+--      game's own frames placed by Frames.lua), with a picture of it, the chat style and the meters;
+--   3. Game settings: the game's settings most players change (Free Hub's lists; Free Hub keeps the old values).
+-- "Apply and reload" is a secure /reload button (ReloadUI() is protected on WoW Forever). /freeui opens it again.
 
 local ADDON, ns = ...
 local UI = LibStub("LibFreeUI-1.0")
@@ -69,7 +71,9 @@ end
 
 local db
 local want = {}
-local layoutWanted, layoutChat = true, "tabs"   -- the chooser's "Layout" choices
+-- the choices of the Layout step (kept per character, so the window opens as it was left)
+local function Choice(k, default) if db and db[k] ~= nil then return db[k] end return default end
+local function SetChoice(k, v) if db then db[k] = v end end
 local function Loaded(name) local ok, v = pcall(IsLoaded, name); return ok and v and true or false end
 
 -- enabled = what the game will load next time for this character: GetAddOnInfo's reason, as in Free Hub.
@@ -81,10 +85,11 @@ local function State(id)
     return { installed = true, enabled = reason ~= "DISABLED", loaded = loaded }
 end
 
--- ------------------------------------------------------------ window
-local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Choose your modules", addon = ADDON,
+-- ------------------------------------------------------------ window: three steps, one reload
+local STEPS = { { "modules", "1 · Modules" }, { "layout", "2 · Layout" }, { "game", "3 · Game settings" } }
+local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Modules · layout · game settings", addon = ADDON,
                      icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 660 })
-kit.o.tabs = { { "modules", "Modules" } }
+kit.o.tabs = STEPS
 
 -- enable state as the game sees it for a character (nil = "all characters"); nil if the client cannot say
 local function StateFor(id, who)
@@ -133,6 +138,29 @@ local function Change(id, on, allChars, log)
     return false
 end
 
+
+-- ------------------------------------------------------------ game settings (Free Hub's lists, step 3)
+-- rows = { cvar, rec, label, why, cur, same, pick }; built when the window opens (current values may change)
+local settings
+local function Settings()
+    local S = FreeHubSetup
+    if not (S and S.Rows) then return nil end
+    local out = { { "Game", S.Rows(S.GENERAL or {}) }, { "Nameplates", S.Rows(S.NAMEPLATES or {}) }, { "Chat", S.Rows(S.CHAT or {}) } }
+    for _, g in ipairs(out) do for _, r in ipairs(g[2]) do r.pick = not r.same end end
+    return out
+end
+local function SettingsPlan()
+    local plan = {}
+    for _, g in ipairs(settings or {}) do
+        for _, r in ipairs(g[2]) do if r.pick and not r.same then plan[#plan + 1] = { r.cvar, r.rec } end end
+    end
+    return plan
+end
+
+-- the screen sizes offered when the game gives none (or the wrong one)
+local SCREENS = { { 1920, 1080 }, { 2560, 1080 }, { 3840, 1080 }, { 1920, 1200 }, { 2560, 1440 }, { 3440, 1440 },
+                  { 5120, 1440 }, { 2560, 1600 }, { 3840, 1600 }, { 3840, 2160 } }
+
 local function Apply(allChars)
     local state = {}
     for _, m in ipairs(ns.MODULES) do state[m.id] = State(m.id) end
@@ -141,41 +169,99 @@ local function Apply(allChars)
     local forAll = false
     for _, id in ipairs(en) do local _, all = Change(id, true, allChars, log); forAll = forAll or (all and not allChars) end
     for _, id in ipairs(dis) do local _, all = Change(id, false, allChars, log); forAll = forAll or (all and not allChars) end
-    -- the Free UI layout, when asked (each addon that knows it moves to a "Free UI" profile)
-    if layoutWanted and ns.ApplyFreeLayout then
-        local r, err = ns.ApplyFreeLayout({ chat = layoutChat })
+    -- step 2: the Free UI layout (each addon that knows it moves to a "Free UI" profile, the game's frames follow)
+    if Choice("layoutWanted", true) and ns.ApplyFreeLayout then
+        local r, err = ns.ApplyFreeLayout({ chat = Choice("layoutChat", "tabs"), meters = Choice("meters", Loaded("Details") and "details" or "game") })
         if r then
             log[#log + 1] = string.format("layout %dx%d: %s%s", r.W, r.H, table.concat(r.done, ", "),
                 #r.failed > 0 and (" | failed: " .. table.concat(r.failed, "; ")) or "")
             if db then db.layoutDone = { done = r.done, failed = r.failed } end
         else log[#log + 1] = "layout not applied: " .. tostring(err) end
     end
+    -- step 3: the game's settings, through Free Hub (it keeps the old values: "Restore my settings")
+    local S = FreeHubSetup
+    if S and S.Apply and settings then
+        FreeHubDB = FreeHubDB or {}
+        local done, failed = S.Apply(SettingsPlan(), FreeHubDB)
+        log[#log + 1] = string.format("game settings: %d set, %d refused", done, failed)
+    end
+    -- Free Hub's own setup wizard has nothing left to do
+    FreeHubDB = FreeHubDB or {}
+    FreeHubDB.setup = FreeHubDB.setup or {}
+    FreeHubDB.setup.done = true
+    if FreeChatAPI and FreeChatAPI.SetLayout and not Choice("layoutWanted", true) then pcall(FreeChatAPI.SetLayout, "KEEP") end
     -- the game keeps the new states only once they are saved (its own AddOns list does this on "Okay")
     local save = A("SaveAddOns")
     if save then local ok, err = pcall(save); log[#log + 1] = "SaveAddOns: " .. (ok and "ok" or tostring(err)) end
     if db then
         db.debug = log
         db.applied = { enable = en, disable = dis, forAll = forAll }   -- checked after the reload
-        if not db.wizardOffered then db.openSetup = true end
+        db.seen = true
     end
+end
+
+-- a small picture of the layout for this screen (step 2)
+local COLOURS = {
+    CHAT = { 0.36, 0.55, 0.86 }, MT = { 0.24, 0.74, 0.55 }, FT = { 0.24, 0.74, 0.55 }, AB = { 0.55, 0.57, 0.62 },
+    UF = { 1, 0.54, 0.24 }, AU = { 0.85, 0.75, 0.35 }, GF = { 0.45, 0.47, 0.52 }, FMM = { 0.5, 0.7, 0.45 },
+}
+local function BuildPreview(parent, x, y, maxW, maxH)
+    local box = CreateFrame("Frame", nil, parent)
+    box:SetPoint("TOPLEFT", x, y)
+    local bg = kit:Fill(box, { 0.03, 0.035, 0.04, 1 }); bg:SetAllPoints()
+    kit:Border(box, 0.12)
+    local pool, texts = {}, {}
+    local info = kit:Text(parent, 11, C.muted); info:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -6)
+    function box.Draw()
+        for _, t in ipairs(pool) do t:Hide() end
+        for _, t in ipairs(texts) do t:Hide() end
+        local W, H = ns.ScreenPixels()
+        if not W then box:SetSize(maxW, 60); info:SetText("Screen size unknown: pick it above."); return end
+        local out, left = ns.ComputeLayout(W, H, { chat = Choice("layoutChat", "tabs") })
+        local k = math.min(maxW / W, maxH / H)
+        box:SetSize(W * k, H * k)
+        local i, j = 0, 0
+        for key, v in pairs(out) do
+            local r = v.rect
+            i = i + 1
+            local t = pool[i] or box:CreateTexture(nil, "ARTWORK"); pool[i] = t
+            t:SetTexture("Interface\\Buttons\\WHITE8x8")
+            local col = COLOURS[key:match("^(%u+):")] or C.dim
+            t:SetVertexColor(col[1], col[2], col[3], 0.55)
+            t:ClearAllPoints()
+            t:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", (r[1] - r[3] / 2 + W / 2) * k, (r[2] - r[4] / 2 + H / 2) * k)
+            t:SetSize(math.max(1, r[3] * k), math.max(1, r[4] * k))
+            t:Show()
+            if r[3] * k > 46 and r[4] * k > 10 then
+                j = j + 1
+                local fs = texts[j] or kit:Text(box, 9, C.text, "OVERLAY"); texts[j] = fs
+                fs:ClearAllPoints(); fs:SetPoint("CENTER", t, "CENTER"); fs:SetText(v.label); fs:Show()
+            end
+        end
+        info:SetText(string.format("%d x %d pixels · pixel-perfect scale %.4f · %d frames placed%s", W, H, 768 / H, i,
+            #left > 0 and (" · " .. #left .. " overlap(s)") or ""))
+    end
+    return box
 end
 
 local function Build()
     local pages, footer = kit:Build()
+    local PAD, LX, RX, COLW = kit.PAD, kit.LX, kit.RX, kit.COLW
+    local function Go(key) kit.activeTab = key; kit:Refresh() end
+
+    -- ---------------------------------------------------------------- 1. modules
     local p = pages.modules
-    local PAD = kit.PAD
-    local colW = kit.COLW
-    local intro = kit:Hint(p, "Every module is installed; keep the ones you want. Switched-off modules are disabled for this character and can come back here any time (Free Hub > Free UI). Apply reloads the interface.", PAD, 0, kit.W - 2 * PAD)
+    local intro = kit:Hint(p, "Keep the modules you want. Switched-off modules are disabled for this character and can come back here any time (Free Hub > Free UI, or /freeui). Nothing changes before \"Apply and reload\".", PAD, 0, kit.W - 2 * PAD)
     kit:Flow(intro, "TOPLEFT", PAD, 0, kit.W - 2 * PAD)
     local warn = kit:Text(p, 11, C.accent); warn:SetPoint("TOPLEFT", PAD, -30); warn:SetWidth(kit.W - 2 * PAD); warn:SetJustifyH("LEFT")
     kit:Flow(warn, "TOPLEFT", PAD, -30, kit.W - 2 * PAD)
     local ROWH = 54
     for i, m in ipairs(ns.MODULES) do
         local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-        local x, y = col == 0 and kit.LX or kit.RX, -52 - row * ROWH
+        local x, y = col == 0 and LX or RX, -52 - row * ROWH
         local card = CreateFrame("Frame", nil, p)
-        card:SetSize(colW, ROWH - 8); card:SetPoint("TOPLEFT", x, y)
-        kit:Flow(card, "TOPLEFT", x, y, colW)
+        card:SetSize(COLW, ROWH - 8); card:SetPoint("TOPLEFT", x, y)
+        kit:Flow(card, "TOPLEFT", x, y, COLW)
         local bg = kit:Fill(card, C.panel); bg:SetAllPoints()
         local ic = card:CreateTexture(nil, "ARTWORK"); ic:SetSize(32, 32); ic:SetPoint("LEFT", 8, 0)
         ic:SetTexture(HUBMEDIA .. "icon_" .. m.id:lower())
@@ -195,22 +281,92 @@ local function Build()
             else tag:SetText(""); card:SetAlpha(want[m.id] and 1 or 0.7) end
         end)
     end
-    -- layout choices (lot 3 of the layout plan; the full 3-step window comes later)
-    local ly = -52 - 7 * ROWH - 6
-    local lcap = kit:Text(p, 11, C.accent); lcap:SetPoint("TOPLEFT", kit.LX, ly); lcap:SetText("LAYOUT")
-    kit:Flow(lcap, "TOPLEFT", kit.LX, ly)
-    local lsw = kit:Switch(p, function() return layoutWanted end, function(v) layoutWanted = v; kit:Refresh() end)
-    lsw:SetPoint("TOPLEFT", kit.LX, ly - 22); kit:Flow(lsw, "TOPLEFT", kit.LX, ly - 22)
-    local ltx = kit:Text(p, 13, C.text); ltx:SetPoint("LEFT", lsw, "RIGHT", 10, 0); ltx:SetText("Put the modules on the Free UI layout for this screen")
-    kit:Segmented(p, { { "tabs", "Chat: one window with tabs" }, { "side", "Chat: windows side by side" } }, kit.RX, ly - 22, kit.COLW,
-        function() return layoutChat end, function(v) layoutChat = v; kit:Refresh() end)
     kit:OnRefresh(function()
         local names = {}
         for other in pairs(ns.overlapOthers or {}) do names[#names + 1] = other end
         table.sort(names)
         warn:SetText(#names > 0 and ("Running " .. table.concat(names, ", ") .. ": the modules marked in orange do the same job, switch one of the two off.") or "")
     end)
-    -- footer: all on / all off, all characters, apply (secure reload)
+
+    -- ---------------------------------------------------------------- 2. layout
+    local l = pages.layout
+    local Y = function(i) return kit:Y(i) end
+    kit:SwitchRow(l, "Put everything on the Free UI layout", LX, 0, COLW,
+        function() return Choice("layoutWanted", true) end, function(v) SetChoice("layoutWanted", v); kit:Refresh() end)
+    kit:Hint(l, "Pixel-perfect scale, every Free module on a \"Free UI\" profile (your profiles stay), the game's buffs, quests, meters and messages in their places.", LX, Y(2) + 14, COLW)
+    local function screenItems()
+        local out = { { key = "auto", label = "As the game gives it" } }
+        for _, s in ipairs(SCREENS) do out[#out + 1] = { key = s[1] .. "x" .. s[2], label = s[1] .. " x " .. s[2] } end
+        return out
+    end
+    kit:Dropdown(l, "Screen", RX, 0, COLW, screenItems,
+        function() local s = db and db.screen; return s and (s[1] .. "x" .. s[2]) or "auto" end,
+        function(v)
+            if not db then return end
+            if v == "auto" then db.screen = nil else local w, h = v:match("(%d+)x(%d+)"); db.screen = { tonumber(w), tonumber(h) } end
+            kit:Refresh()
+        end)
+    kit:Segmented(l, { { "tabs", "Chat: one window, tabs" }, { "side", "Chat: windows side by side" } }, RX, Y(2) - 4, COLW,
+        function() return Choice("layoutChat", "tabs") end, function(v) SetChoice("layoutChat", v); kit:Refresh() end)
+    kit:Segmented(l, { { "game", "Meters: the game's" }, { "details", "Meters: Details!" } }, RX, Y(3) - 4, COLW,
+        function() return Choice("meters", Loaded("Details") and "details" or "game") end, function(v) SetChoice("meters", v); kit:Refresh() end)
+    local preview = BuildPreview(l, LX, Y(4) - 8, kit.W - 2 * PAD, 494 - 150 - 40)
+    kit:OnRefresh(function() if preview:IsVisible() then preview.Draw() end end)
+    preview:SetScript("OnShow", function() preview.Draw() end)
+
+    -- ---------------------------------------------------------------- 3. game settings
+    local g = pages.game
+    local gHint = kit:Hint(g, "The game's own settings most players change. Ticked = will be set; grey = already as recommended. The old values are kept: Free Hub's wizard can put them back.", LX, 0, kit.W - 2 * PAD)
+    kit:Flow(gHint, "TOPLEFT", LX, 0, kit.W - 2 * PAD)
+    local rows = {}
+    local RH = 22
+    local function Row(parent, i)
+        local r = rows[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, parent); r:SetSize(COLW, RH)
+        r.sw = kit:Switch(r, function() return r.data and r.data.pick end, function(v) if r.data then r.data.pick = v end end)
+        r.sw:SetPoint("LEFT", 0, 0)
+        r.label = kit:Text(r, 12, C.text); r.label:SetPoint("LEFT", r.sw, "RIGHT", 8, 0); r.label:SetPoint("RIGHT", r, "RIGHT", -120, 0)
+        r.label:SetJustifyH("LEFT"); r.label:SetWordWrap(false)
+        r.val = kit:Text(r, 11, C.muted); r.val:SetPoint("RIGHT", 0, 0)
+        rows[i] = r
+        return r
+    end
+    local caps = {}
+    local none = kit:Text(g, 12, C.muted); none:SetPoint("TOPLEFT", LX, -40)
+    local function FillSettings()
+        for _, r in ipairs(rows) do r:Hide() end
+        for _, c in ipairs(caps) do c:Hide() end
+        if not settings then none:SetText("Needs Free Hub 1.7 or later."); return end
+        none:SetText("")
+        -- Game + Chat on the left, Nameplates on the right
+        local cols = { { settings[1], settings[3] }, { settings[2] } }
+        local n, nc = 0, 0
+        for ci, groups in ipairs(cols) do
+            local x, y = ci == 1 and LX or RX, -40
+            for _, grp in ipairs(groups) do
+                nc = nc + 1
+                local cap = caps[nc] or kit:Text(g, 11, C.accent); caps[nc] = cap
+                cap:ClearAllPoints(); cap:SetPoint("TOPLEFT", x, y); cap:SetText(grp[1]:upper()); cap:Show()
+                y = y - 18
+                for _, d in ipairs(grp[2]) do
+                    n = n + 1
+                    local r = Row(g, n)
+                    r.data = d
+                    r:ClearAllPoints(); r:SetPoint("TOPLEFT", x, y); r:Show()
+                    r.label:SetText(d.label); r.label:SetTextColor(unpack(d.same and C.muted or C.text))
+                    r.val:SetText(d.same and "already set" or (tostring(d.cur) .. " > " .. tostring(d.rec)))
+                    r.sw:SetShown(not d.same)
+                    y = y - RH
+                end
+                y = y - 10
+            end
+        end
+        kit:Refresh()
+    end
+    g:SetScript("OnShow", FillSettings)
+
+    -- ---------------------------------------------------------------- footer
     local allChars = false
     local allOn = kit:Button(footer, "All on", 80, false, function() for _, m in ipairs(ns.MODULES) do want[m.id] = true end; kit:Refresh() end)
     allOn:SetPoint("LEFT", PAD, 0)
@@ -219,28 +375,21 @@ local function Build()
     local acl = kit:Text(footer, 13, C.text); acl:SetPoint("LEFT", allOff, "RIGHT", 24, 0); acl:SetText("All my characters")
     local acs = kit:Switch(footer, function() return allChars end, function(v) allChars = v end)
     acs:SetPoint("LEFT", acl, "RIGHT", 10, 0)
-    local later = kit:Button(footer, "Later", 90, false, function()
-        if db then
-            db.seen = true
-            -- a new character: the layout wizard comes next, once
-            if not db.wizardOffered and FreeHubSetup and FreeHubSetup.Show then
-                db.wizardOffered = true
-                if FreeHub and FreeHub.Hide then FreeHub:Hide() end
-                kit.frame:Hide()
-                FreeHubSetup.Show()
-                return
-            end
-        end
-        if kit.frame.fhEmbedded then return end
-        kit.frame:Hide()
-    end)
     local apply = kit:Button(footer, "Apply and reload", 160, true, function() end)
     apply:SetPoint("RIGHT", -PAD, 0)
-    later:SetPoint("RIGHT", apply, "LEFT", -8, 0)
-    local wiz = kit:Button(footer, "Layout wizard", 130, false, function()
-        if FreeHubSetup and FreeHubSetup.Show then FreeHubSetup.Show() else Print("needs Free Hub 1.7.") end
+    local nextB = kit:Button(footer, "Next", 90, false, function()
+        for i, s in ipairs(STEPS) do if s[1] == kit.activeTab and STEPS[i + 1] then Go(STEPS[i + 1][1]); return end end
     end)
-    wiz:SetPoint("RIGHT", later, "LEFT", -8, 0)
+    nextB:SetPoint("RIGHT", apply, "LEFT", -8, 0)
+    local back = kit:Button(footer, "Back", 90, false, function()
+        for i, s in ipairs(STEPS) do if s[1] == kit.activeTab and STEPS[i - 1] then Go(STEPS[i - 1][1]); return end end
+    end)
+    back:SetPoint("RIGHT", nextB, "LEFT", -8, 0)
+    kit:OnRefresh(function()
+        local t = kit.activeTab
+        allOn:SetShown(t == "modules"); allOff:SetShown(t == "modules"); acl:SetShown(t == "modules"); acs:SetShown(t == "modules")
+        nextB:SetShown(t ~= "game"); back:SetShown(t ~= "modules")
+    end)
     if FreeHub and FreeHub.ReloadOverlay then
         local sec = FreeHub:ReloadOverlay(apply, function() Apply(allChars) end)
         if sec then sec:Show() end
@@ -257,12 +406,14 @@ local function Prime()
     ns.overlapOthers = {}
     for _, other in pairs(ns.overlaps) do ns.overlapOthers[other] = true end
     for _, m in ipairs(ns.MODULES) do want[m.id] = State(m.id).enabled end
+    settings = Settings()
 end
 
-function ns.Open()
+function ns.Open(step)
     Prime()
     if FreeHub and FreeHub.Open and FreeHub.IsRegistered and FreeHub:IsRegistered("FreeUI") then FreeHub:Open("FreeUI")
     else DoBuild(); kit.frame:Show() end
+    if step then kit.activeTab = step end
     kit:Refresh()
 end
 
@@ -271,31 +422,26 @@ ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(_, event, name)
     if event == "ADDON_LOADED" and name == ADDON then
-        -- per character: each new character gets the module chooser, then the layout wizard, once
+        -- per character: each new character gets the window once
         FreeUICharDB = type(FreeUICharDB) == "table" and FreeUICharDB or {}
         db = FreeUICharDB
+        db.openSetup, db.wizardOffered = nil, nil      -- 0.1: Free Hub's wizard came after this window
     elseif event == "PLAYER_LOGIN" then
         Prime()
-        -- after Apply: say what took, then the layout wizard if it has never run
+        -- after Apply: say what took
         if db and db.applied then
             local bad = {}
             for _, id in ipairs(db.applied.disable or {}) do if Loaded(id) then bad[#bad + 1] = id end end
             for _, id in ipairs(db.applied.enable or {}) do if not Loaded(id) then bad[#bad + 1] = id end end
             if #bad > 0 then
                 Print("the game did not take these changes for this character: " .. table.concat(bad, ", ") .. ". On this server an addon cannot name a character whose name has a space: switch on \"All my characters\" (it changes every character), or use the game's AddOns list. Details: /freeui debug.")
-                db.seen = nil; db.openSetup = nil
+                db.seen = nil
             else
                 db.seen = true
                 if db.applied.forAll then Print("the game would not take a change for this character alone: it was made for all your characters.") end
+                if (#(db.applied.disable or {}) + #(db.applied.enable or {})) > 0 then Print("modules updated.") end
             end
-            if #bad > 0 then
-            elseif (#(db.applied.disable or {}) + #(db.applied.enable or {})) > 0 then Print("modules updated.") end
             db.applied = nil
-        end
-        if db and db.openSetup and C_Timer then
-            db.openSetup = nil
-            db.wizardOffered = true
-            C_Timer.After(4, function() if not InCombatLockdown() and FreeHubSetup and FreeHubSetup.Show then FreeHubSetup.Show() end end)
         end
         if db and not db.seen and C_Timer then
             C_Timer.After(3, function() if not InCombatLockdown() then ns.Open() end end)
@@ -306,9 +452,11 @@ end)
 SLASH_FREEUI1 = "/freeui"
 SLASH_FREEUI2 = "/fui"
 SlashCmdList.FREEUI = function(msg)
-    if msg and msg:lower():match("^%s*debug") then
+    msg = (msg or ""):lower()
+    if msg:match("^%s*debug") then
         for _, l in ipairs((db and db.debug) or { "no Apply recorded yet" }) do Print(l) end
         return
     end
+    if msg:match("^%s*layout") then ns.Open("layout") return end
     ns.Open()
 end

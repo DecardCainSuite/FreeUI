@@ -1,0 +1,181 @@
+-- Free UI - the game's own frames on the Free UI layout (lot 4 of the layout plan): the complete buff frame,
+-- the quest tracker, the damage meter (the game's or Details!), the stance and pet bars, the group finder eye,
+-- the zone / extra action button and the frames of the top centre (zone status, breath, errors, raid warnings,
+-- alerts and loot rolls, loss of control) plus the vehicle exit button.
+--
+-- Rules (suite rules, see CLAUDE.md §5): the game's Edit Mode code is never called. A frame is put back in its
+-- place after the game places it (its ApplySystemAnchor, post-hooked; entering the world; Edit Mode's layouts
+-- event; a new interface scale). A protected frame is only moved out of combat (after the fight otherwise).
+-- Places come from the layout (LibFreeLayout applier "FreeUI") and are kept per character in FreeUICharDB.frames.
+
+local ADDON, ns = ...
+
+-- key -> how to place: frames = names tried (all that exist are placed), size = also set the size,
+-- dy = offset under the key's own place (frames stacked in one box)
+ns.GAME_FRAMES = {
+    { key = "AU:native", frames = { "BuffFrame" } },
+    { key = "AU:native", frames = { "DebuffFrame" }, dy = -62 },
+    { key = "QT:tracker", frames = { "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" }, height = true },
+    { key = "AB:stance", frames = { "StanceBar", "StanceBarFrame" } },
+    { key = "AB:pet", frames = { "PetActionBar", "PetActionBarFrame" } },
+    { key = "QT:lfg", frames = { "QueueStatusButton", "MiniMapLFGFrame", "LFGMinimapFrame" } },
+    { key = "AB:zone", frames = { "ExtraAbilityContainer", "ZoneAbilityFrame", "ExtraActionBarFrame" } },
+    { key = "GF:widgets", frames = { "UIWidgetTopCenterContainerFrame" } },
+    { key = "GF:mirror", frames = { "MirrorTimerContainer", "MirrorTimer1" } },
+    { key = "GF:errors", frames = { "UIErrorsFrame" } },
+    { key = "GF:raidwarn", frames = { "RaidWarningFrame" } },
+    { key = "GF:alerts", frames = { "AlertFrame", "GroupLootContainer" } },
+    { key = "GF:loc", frames = { "LossOfControlFrame" } },
+    { key = "GF:vehicle", frames = { "MainMenuBarVehicleLeaveButton" } },
+}
+
+local function DB() return FreeUICharDB end
+local hooked = setmetatable({}, { __mode = "k" })
+local busy = false
+local pending = false
+
+local function Usable(f)
+    return type(f) == "table" and f.SetPoint and not (f.IsForbidden and f:IsForbidden())
+end
+
+-- one frame to one place; false when it has to wait for the end of the fight
+local function Put(f, e, dy, size)
+    if not Usable(f) then return true end
+    if InCombatLockdown() and f.IsProtected and f:IsProtected() then return false end
+    local ok = pcall(function()
+        f:ClearAllPoints()
+        f:SetPoint(e.point, UIParent, e.point, e.x, e.y + (dy or 0))
+        if size == "both" and e.w and e.h then f:SetSize(e.w, e.h)
+        elseif size == "height" and e.h then f:SetHeight(e.h) end
+    end)
+    return ok
+end
+
+-- the meters: the game's damage meter windows, or Details! windows 1 and 2
+local function MeterWindows(mode)
+    local list = {}
+    if mode == "details" then
+        local D = _G.Details
+        if D and D.GetInstance then
+            for i = 1, 2 do
+                local inst = D:GetInstance(i)
+                if inst and inst.baseframe and (inst.ativa or inst.IsEnabled and inst:IsEnabled()) then list[#list + 1] = { details = inst } end
+            end
+        end
+    else
+        local M = _G.DamageMeter
+        if M and M.ForEachSessionWindow then
+            pcall(M.ForEachSessionWindow, M, function(w) list[#list + 1] = { frame = w } end)
+        end
+    end
+    return list
+end
+
+local function PlaceMeters(places, mode)
+    local keys = { "MT:damage", "MT:heal" }
+    local ok = true
+    for i, w in ipairs(MeterWindows(mode)) do
+        local e = places[keys[i]]
+        if not e then break end
+        if w.details then
+            local inst, TITLE = w.details, 20          -- Details!' title bar sits above its window
+            local f = inst.baseframe
+            pcall(function()
+                f:ClearAllPoints()
+                f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", e.x, e.y)
+                f:SetSize(e.w, e.h - TITLE)
+                if inst.SaveMainWindowPosition then inst:SaveMainWindowPosition() end
+            end)
+        else
+            ok = Put(w.frame, e, 0, "both") and ok
+        end
+    end
+    return ok
+end
+
+-- every frame back in its place (no-op without a saved layout)
+function ns.PlaceGameFrames()
+    local db = DB()
+    local places = db and db.frames
+    if not places or busy then return end
+    busy = true
+    local ok = true
+    for _, g in ipairs(ns.GAME_FRAMES) do
+        local e = places[g.key]
+        if e then
+            for _, name in ipairs(g.frames) do
+                local f = _G[name]
+                if Usable(f) then
+                    ok = Put(f, e, g.dy, g.height and "height" or nil) and ok
+                    -- put back after the game's own placing (Edit Mode systems), one frame later
+                    if not hooked[f] and f.ApplySystemAnchor then
+                        hooked[f] = true
+                        hooksecurefunc(f, "ApplySystemAnchor", function() ns.QueuePlace() end)
+                    end
+                end
+            end
+        end
+    end
+    ok = PlaceMeters(places, db.meters) and ok
+    busy = false
+    pending = not ok
+end
+
+local queued = false
+function ns.QueuePlace(delay)
+    if queued then return end
+    queued = true
+    C_Timer.After(delay or 0, function() queued = false; ns.PlaceGameFrames() end)
+end
+
+-- the layout's applier: keeps the places of the game's frames for this character
+local LFL = LibStub("LibFreeLayout-1.0", true)
+if LFL and LFL.RegisterApplier then
+    LFL:RegisterApplier(ADDON, function(layout, opts)
+        local db = DB()
+        if not db then return end
+        local keep = {}
+        local want = { ["MT:damage"] = true, ["MT:heal"] = true }
+        for _, g in ipairs(ns.GAME_FRAMES) do want[g.key] = true end
+        for k in pairs(want) do
+            local e = layout[k]
+            if e then keep[k] = { point = e.point, x = e.x, y = e.y, w = e.w, h = e.h } end
+        end
+        db.frames = keep
+        db.meters = opts and opts.meters or db.meters
+        ns.PlaceGameFrames()
+    end)
+end
+
+-- the occasions the game places its frames again
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED", "UI_SCALE_CHANGED",
+                     "DISPLAY_SIZE_CHANGED", "ADDON_LOADED" }) do
+    pcall(ev.RegisterEvent, ev, e)
+end
+ev:SetScript("OnEvent", function(_, event, name)
+    if event == "ADDON_LOADED" then
+        -- the damage meter and Details! load on their own: place their windows once they are made
+        if name == "Blizzard_DamageMeter" and _G.DamageMeter and _G.DamageMeter.SetupSessionWindow and not hooked[_G.DamageMeter] then
+            hooked[_G.DamageMeter] = true
+            hooksecurefunc(_G.DamageMeter, "SetupSessionWindow", function() ns.QueuePlace(0.1) end)
+            ns.QueuePlace(0.5)
+        elseif name == "Details" then
+            ns.QueuePlace(3)
+        end
+        return
+    end
+    if event == "PLAYER_REGEN_ENABLED" then
+        if pending then ns.QueuePlace() end
+        return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then
+        ns.QueuePlace(0.5); C_Timer.After(3, function() ns.PlaceGameFrames() end)
+        if _G.DamageMeter and _G.DamageMeter.SetupSessionWindow and not hooked[_G.DamageMeter] then
+            hooked[_G.DamageMeter] = true
+            hooksecurefunc(_G.DamageMeter, "SetupSessionWindow", function() ns.QueuePlace(0.1) end)
+        end
+        return
+    end
+    ns.QueuePlace(0.1)
+end)

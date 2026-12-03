@@ -17,4 +17,20 @@ eq("db", type(FreeUICharDB), "table")
 eq("first run timer", TIMERS and #TIMERS or 0, 1)
 SlashCmdList.FREEUI("")
 eq("window", FreeUIModules ~= nil, true)
+-- game frames on the layout (lot 4)
+local placed = {}
+BuffFrame = { SetPoint = function(self, ...) placed.buff = { ... } end, ClearAllPoints = function() end,
+              ApplySystemAnchor = function() end }
+ObjectiveTrackerFrame = { SetPoint = function(self, ...) placed.quest = { ... } end, ClearAllPoints = function() end,
+                          SetHeight = function(self, h) placed.questH = h end }
+local L = LibStub("LibFreeLayout-1.0")
+local out = ns.ComputeLayout(5120, 1440, { chat = "tabs" })
+L:ApplyLayout(out, { meters = "game" })
+eq("frames kept", FreeUICharDB.frames and FreeUICharDB.frames["AU:native"] ~= nil, true)
+eq("buff placed", placed.buff and placed.buff[1], "TOPRIGHT")
+eq("quest placed", placed.quest and placed.quest[1], "TOPRIGHT")
+eq("quest height", placed.questH, out["QT:tracker"].h)
+eq("meters kept", FreeUICharDB.meters, "game")
+-- the three steps
+SlashCmdList.FREEUI("layout")
 io.write(string.format("%d passed, %d failed\n", pass, fail))
