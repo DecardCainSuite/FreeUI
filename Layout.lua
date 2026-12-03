@@ -7,7 +7,7 @@
 --   * corner elements are anchored to the screen's edges ("coins aux bords", his choice for wide screens);
 --   * a row of the bottom-left corner (chat, extra windows, side bar, meters) is laid out left to right;
 --   * then a resolver moves lower-priority elements the shortest way until nothing overlaps that should not.
--- Source: Decard Exe (ElvUI + reference UI "FreeUI Main 4.27", built from his WTF on 02/12), with his changes:
+-- Source: the author's own interface (built from his settings on 02/12), with his changes:
 -- minimap on the whole left column, quests on the right, damage / heal / threat meters in the bottom-left corner,
 -- no game XP bar, micro menu or bag bar (Free Data Bars), bags and session loot in the bottom-right corner.
 -- Pure Lua (no game call): tested outside the game, the same code runs in it.
@@ -53,8 +53,8 @@ ns.LAYOUT = {
     -- bottom right: damage / healing / threat meters in a column against the edge; the Loot window (Free Chat's
     -- session window, shown only when there is loot) at their left, or on top of them when there is no room;
     -- bags and tooltips open above
-    -- (three meters side by side making a block the same size as the chat, mirrored: symmetry, as in reference UI where
-    -- Details! fills a panel of the chat's size; each holds a header and at least 5 bars)
+    -- (three meters side by side making a block the same size as the chat, mirrored: symmetry; each holds a header
+    -- and at least 5 bars)
     { key = "MT:damage", label = "Damage", point = "BOTTOMRIGHT", meter = 3, y = 4 },
     { key = "MT:heal", label = "Healing", point = "BOTTOMRIGHT", meter = 2, y = 4 },
     { key = "FT:meter", label = "Threat", point = "BOTTOMRIGHT", meter = 1, y = 4 },
@@ -63,7 +63,7 @@ ns.LAYOUT = {
     { key = "BG:bags", label = "Bags (when open)", point = "BOTTOMRIGHT", x = -4, y = 243, w = 520, h = 330, free = true },
     { key = "BG:bank", label = "Bank (when open)", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 520, h = 330, free = true },
     { key = "TT:anchor", label = "Tooltip", point = "BOTTOMRIGHT", x = -4, y = 243, w = 250, h = 100, free = true },
-    -- centre (offsets from the bottom centre): FreeUI
+    -- centre (offsets from the bottom centre)
     { key = "AB:bar1", label = "Bar 1", point = "BOTTOM", x = 0, y = 115, w = 359, h = 29 },
     { key = "AB:bar6", label = "Bar 6", point = "BOTTOM", x = 0, y = 85, w = 359, h = 29 },
     { key = "AB:bar4", label = "Bar 4", point = "BOTTOM", x = 0, y = 55, w = 359, h = 29 },
@@ -115,7 +115,7 @@ end
 local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (bar 3 / bar 2 included) and a margin
 local SIDE_W, BAR5_W, LOOT_W = 400, 28, 400
 local RAID_LEFT = 887 + 272              -- the wide raid's left edge, from the centre
--- short screens (1080p, 1200p): reference UI's "1080p" layout: the centre band 120 px lower, a 444 x 210 chat
+-- short screens (1080p, 1200p): the centre band 120 px lower, a 444 x 210 chat
 local SHORT_H, SHORT_DY = 1300, 120
 function ns.LayoutFit(W, H, chat)
     local short = H < SHORT_H
@@ -179,7 +179,7 @@ function ns.ComputeLayout(W, H, opts)
             if c.key == "CHAT:main" then c.w, c.h = o.chatW, o.chatH end
             if c.pack or c.key == "AB:bar5" then c.h = o.chatH end
             if c.chatTop then c.y = 4 + o.chatH + 4 end
-            -- short screens: the centre band (unit frames, cast bars, swing, auras) 120 px lower, as reference UI 1080p
+            -- short screens: the centre band (unit frames, cast bars, swing, auras) 120 px lower
             if o.dy > 0 and c.point == "BOTTOM" and c.y >= 300 then c.y = c.y - o.dy end
             els[#els + 1] = c; byKey[c.key] = c
         end
