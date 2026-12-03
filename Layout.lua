@@ -20,7 +20,12 @@ ns.LAYOUT = {
     -- top left: minimap column, stance bar beside it, LFG eye under it
     -- the minimap column ends above the raid frames (shorter on short screens)
     { key = "FMM:minimap", label = "Minimap", point = "TOPLEFT", x = 4, y = -4, w = 273,
-      h = function(W, H, o) return math.min(603, H - 4 - ((o.row == "narrow") and 558 or 544) - 8) end },
+      h = function(W, H, o)
+          if o.row == "narrow" then return math.min(603, H - 4 - (4 + o.chatH + 4 + 319) - 8) end
+          -- wide: shorter only when the raid (at the party's place) reaches under the minimap column
+          if W / 2 - (887 + 272) < 4 + 273 + 4 then return math.min(603, H - 4 - (480 - o.dy + 305) - 8) end
+          return 603
+      end },
     { key = "AB:stance", label = "Stances", point = "TOPLEFT", x = 285, y = -4, w = 309, h = 30 },
     { key = "QT:lfg", label = "LFG", point = "TOPLEFT", x = 285, y = -38, w = 32, h = 32 },
     -- top: XP / reputation
@@ -36,20 +41,23 @@ ns.LAYOUT = {
     { key = "CHAT:guild", label = "Guild", point = "BOTTOMLEFT", pack = 1, y = 4, w = 400, h = 231, when = { chat = "side" } },
     { key = "CHAT:whisper", label = "Whispers", point = "BOTTOMLEFT", pack = 2, y = 4, w = 400, h = 231, when = { chat = "side" } },
     { key = "AB:bar5", label = "Bar 5", point = "BOTTOMLEFT", after = "PACK", y = 4, w = 28, h = 231 },
-    -- raid / party above the chat (narrow screens: narrower raid cells, so it stays left of the player frame)
-    { key = "UF:raid", label = "Raid 1-20", point = "BOTTOMLEFT", x = 4, y = 239, w = 544, h = 203, group = "group", when = { row = "wide" } },
-    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, y = 239, w = 544, h = 305, group = "group", when = { row = "wide" } },
-    { key = "UF:raid", label = "Raid 1-20", point = "BOTTOMLEFT", x = 4, y = 239, w = 480, h = 203, group = "group", when = { row = "narrow" } },
-    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, y = 239, w = 480, h = 305, group = "group", when = { row = "narrow" } },
+    -- raid: party and raid never show together, so on wide screens the raid takes the party's place, left of the
+    -- centre (its right edge where the party's is); narrow screens: above the chat, narrower cells
+    { key = "UF:raid", label = "Raid 1-20", point = "BOTTOM", x = -887, y = 480, w = 544, h = 203, group = "group", when = { row = "wide" } },
+    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOM", x = -887, y = 480, w = 544, h = 305, group = "group", when = { row = "wide" } },
+    { key = "UF:raid", label = "Raid 1-20", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 203, group = "group", when = { row = "narrow" } },
+    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 305, group = "group", when = { row = "narrow" } },
     -- bottom right: damage / healing / threat meters in a column against the edge; the Loot window (Free Chat's
     -- session window, shown only when there is loot) at their left, or on top of them when there is no room;
     -- bags and tooltips open above
-    -- (the meters are square, side by side: a header and at least 5 bars each; size from ns.LayoutFit)
+    -- (three meters side by side making a block the same size as the chat, mirrored: symmetry, as in reference UI where
+    -- Details! fills a panel of the chat's size; each holds a header and at least 5 bars)
     { key = "MT:damage", label = "Damage", point = "BOTTOMRIGHT", meter = 3, y = 4 },
     { key = "MT:heal", label = "Healing", point = "BOTTOMRIGHT", meter = 2, y = 4 },
     { key = "FT:meter", label = "Threat", point = "BOTTOMRIGHT", meter = 1, y = 4 },
     { key = "CHAT:gains", label = "Loot (when there is loot)", point = "BOTTOMRIGHT", loot = true, w = 400, h = 180 },
     { key = "BG:bags", label = "Bags (when open)", point = "BOTTOMRIGHT", x = -4, y = 243, w = 520, h = 330, free = true },
+    { key = "BG:bank", label = "Bank (when open)", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 520, h = 330, free = true },
     { key = "TT:anchor", label = "Tooltip", point = "BOTTOMRIGHT", x = -4, y = 243, w = 250, h = 100, free = true },
     -- centre (offsets from the bottom centre): FreeUI
     { key = "AB:bar1", label = "Bar 1", point = "BOTTOM", x = 0, y = 115, w = 359, h = 29 },
@@ -65,7 +73,7 @@ ns.LAYOUT = {
     { key = "UF:focus", label = "Focus", point = "BOTTOM", x = 611, y = 460, w = 200, h = 40 },
     { key = "UF:pet", label = "Pet", point = "BOTTOM", x = -344, y = 418, w = 140, h = 28 },
     { key = "UF:party", label = "Party", point = "BOTTOM", x = -725, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
-    { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, y = 239, w = 220, h = 319, group = "group", when = { row = "narrow" } },
+    { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 220, h = 319, group = "group", when = { row = "narrow" } },
     { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 378, w = 297, h = 26 },
     { key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 320, y = 455, w = 280, h = 18 },
     { key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -367, y = 548, w = 496, h = 124, when = { row = "wide" } },
@@ -99,31 +107,32 @@ end
 --  pack: how many extra chat windows fit side by side at the left (0 with tabs), loot: where the Loot window goes
 --        ("pack" = 4th window of the pack, "left" = left of the meters, "top" = on top of the meters).
 local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (bar 3 / bar 2 included) and a margin
-local CHAT_W, SIDE_W, BAR5_W, LOOT_W = 544, 400, 28, 400
--- meters: square, a 22-px header and at least 5 bars of 20 px (+ margins) = 130 px at the least, 200 when there is room
-local METER_MAX, METER_MIN = 200, 130
-local PLAYER_LEFT = 321 + 140             -- player frame's left edge, from the centre
-function ns.LayoutFit(W, chat)
+local SIDE_W, BAR5_W, LOOT_W = 400, 28, 400
+local RAID_LEFT = 887 + 272              -- the wide raid's left edge, from the centre
+-- short screens (1080p, 1200p): reference UI's "1080p" layout: the centre band 120 px lower, a 444 x 210 chat
+local SHORT_H, SHORT_DY = 1300, 120
+function ns.LayoutFit(W, H, chat)
+    local short = H < SHORT_H
+    local chatW, chatH = short and 444 or 544, short and 210 or 231
     local room = W / 2 - BARS_HALF      -- from one edge to the centre bars
-    local row = (W / 2 - PLAYER_LEFT) < (4 + CHAT_W + 8) and "narrow" or "wide"
+    local row = (W / 2 - RAID_LEFT) < 4 and "narrow" or "wide"
     local pack, loot = 0, nil
     if chat == "side" then
-        local used = 4 + CHAT_W + 4 + BAR5_W + 4
+        local used = 4 + chatW + 4 + BAR5_W + 4
         for n = 1, 3 do
             if used + n * (SIDE_W + 4) <= room then pack = n end
         end
         if pack == 3 then loot = "pack" end
         if pack == 0 then chat = "tabs" end
     end
-    -- three square meters side by side against the right edge
-    local meter = math.max(METER_MIN, math.min(METER_MAX, math.floor((room - 4 - 12) / 3)))
-    local metersW = 3 * meter + 8
+    -- the meters: a block of the chat's size against the right edge, 3 windows
+    local meter = math.floor((chatW - 8) / 3)
     if not loot then
-        loot = (4 + metersW + 4 + LOOT_W + 4 <= room) and "left" or "top"
+        loot = (4 + chatW + 4 + LOOT_W + 4 <= room) and "left" or "top"
     end
-    return row, chat, pack, loot, meter
+    return { row = row, chat = chat, pack = pack, loot = loot, meter = meter, short = short, chatW = chatW, chatH = chatH,
+             dy = short and SHORT_DY or 0 }
 end
-ns.METER_MIN = METER_MIN
 
 -- centre-origin rectangle { cx, cy, w, h } from a point and offset
 local function Rect(point, x, y, w, h, W, H)
@@ -153,7 +162,7 @@ end
 function ns.ComputeLayout(W, H, opts)
     local o = {}
     for k, v in pairs(opts or {}) do o[k] = v end
-    o.row, o.chat, o.pack, o.loot, o.meter = ns.LayoutFit(W, o.chat or "tabs")
+    for k, v in pairs(ns.LayoutFit(W, H, o.chat or "tabs")) do o[k] = v end
     opts = o
     local els, byKey = {}, {}
     for _, e in ipairs(ns.LAYOUT) do
@@ -161,7 +170,13 @@ function ns.ComputeLayout(W, H, opts)
             local c = {}
             for k, v in pairs(e) do c[k] = v end
             if type(c.h) == "function" then c.h = c.h(W, H, opts) end
-            if c.meter then c.w, c.h = o.meter, o.meter end
+            if c.meter then c.w, c.h = o.meter, o.chatH end
+            -- chat-sized pieces of the bottom corners
+            if c.key == "CHAT:main" then c.w, c.h = o.chatW, o.chatH end
+            if c.pack or c.key == "AB:bar5" then c.h = o.chatH end
+            if c.chatTop then c.y = 4 + o.chatH + 4 end
+            -- short screens: the centre band (unit frames, cast bars, swing, auras) 120 px lower, as reference UI 1080p
+            if o.dy > 0 and c.point == "BOTTOM" and c.y >= 300 then c.y = c.y - o.dy end
             els[#els + 1] = c; byKey[c.key] = c
         end
     end
@@ -180,10 +195,10 @@ function ns.ComputeLayout(W, H, opts)
             lastPack = e.key
         elseif e.loot then
             if opts.loot == "pack" then
-                e.point = "BOTTOMLEFT"; x = RightEdge(lastPack) + 4; y = 4; e.h = 231; e.w = SIDE_W
+                e.point = "BOTTOMLEFT"; x = RightEdge(lastPack) + 4; y = 4; e.h = opts.chatH; e.w = SIDE_W
                 lastPack = e.key
-            elseif opts.loot == "left" then x = -(4 + 3 * (M + 4)); y = 4
-            else x = -4; y = 4 + M + 4 end
+            elseif opts.loot == "left" then x = -(4 + opts.chatW + 4); y = 4
+            else x = -4; y = 4 + opts.chatH + 4; e.free = true end   -- on top: shown now and then, over what is there
         end
         if e.after ~= "PACK" then rects[e.key] = Rect(e.point, x, y, e.w, e.h, W, H) end
     end
@@ -192,7 +207,7 @@ function ns.ComputeLayout(W, H, opts)
         if e.after == "PACK" then rects[e.key] = Rect(e.point, RightEdge(lastPack) + 4, e.y, e.w, e.h, W, H) end
     end
     -- bags and tooltips open above the meters (and above the Loot window when it sits on top of them)
-    local above = 4 + opts.meter + 4 + ((opts.loot == "top") and (180 + 4) or 0)
+    local above = 4 + opts.chatH + 4 + ((opts.loot == "top") and (180 + 4) or 0)
     for _, k in ipairs({ "BG:bags", "TT:anchor" }) do
         local e = byKey[k]
         if e then rects[k] = Rect(e.point, -4, above, e.w, e.h, W, H) end
