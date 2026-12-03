@@ -1,3 +1,21 @@
 # Free UI — published versions
 
 Newest first. Each section is what was sent to CurseForge.
+
+## Free UI 0.1.0
+
+First version.
+
+- One install for the whole Free suite: the CurseForge app brings every module with it.
+- **Choose your modules** at the first login: every Free addon with a switch, a short description and its icon; Apply enables or disables them and reloads the interface. The switches are the same as the Free Hub list (change one, the other follows) and change this character only.
+- Warns when another addon already does a module's job (ElvUI, Bartender4, Dominos, Plater, Chattynator, Bagnon...).
+- Apply now saves the choice before the reload (the game kept the modules on), and says after the reload if a change did not take.
+- Per character: every new character gets the window at its first login.
+- Switches show what the game will load next time (they could look on for a module already turned off).
+- On this server UnitName gives only the first name, so a change "for this character" can be refused by the game: Free UI checks each change, says which did not take, and keeps the chooser open. "All my characters" changes them all.
+- Comes back any time: Free Hub > Free UI, or `/freeui`.
+- **Three steps, one reload**: 1. Modules, 2. Layout, 3. Game settings, then "Apply and reload". `/freeui` opens it again, `/freeui layout` opens the Layout step.
+- **Layout for your screen**: pixel-perfect scale, every module on a "Free UI" profile (your own profiles stay), with a picture of the result. Chat in one window with tabs or windows side by side; meters from the game or from Details!. Pick the screen size when the game gives none.
+- **The game's own frames** go with the layout: the complete buff frame top right, quests under it, the damage meter windows (or Details!) bottom right, stance and pet bars, group finder eye, zone button, and the top of the screen tidied (zone status, breath, errors, raid warnings, alerts and loot rolls, loss of control). They are put back after Edit Mode and after a fight.
+- **Game settings**: the settings most players change, each with its current and recommended value; the old values are kept (Free Hub's wizard can put them back).
+- The quest tracker (and the other game frames of the layout) go back to their place whenever the game moves them, not only after Edit Mode.
