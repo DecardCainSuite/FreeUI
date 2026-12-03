@@ -167,6 +167,7 @@ function ns.ComputeLayout(W, H, opts)
     local o = {}
     for k, v in pairs(opts or {}) do o[k] = v end
     for k, v in pairs(ns.LayoutFit(W, H, o.chat or "tabs")) do o[k] = v end
+    o.W, o.H = W, H
     opts = o
     local els, byKey = {}, {}
     for _, e in ipairs(ns.LAYOUT) do
