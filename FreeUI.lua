@@ -69,6 +69,7 @@ end
 
 local db
 local want = {}
+local layoutWanted, layoutChat = true, "tabs"   -- the chooser's "Layout" choices
 local function Loaded(name) local ok, v = pcall(IsLoaded, name); return ok and v and true or false end
 
 -- enabled = what the game will load next time for this character: GetAddOnInfo's reason, as in Free Hub.
@@ -140,6 +141,15 @@ local function Apply(allChars)
     local forAll = false
     for _, id in ipairs(en) do local _, all = Change(id, true, allChars, log); forAll = forAll or (all and not allChars) end
     for _, id in ipairs(dis) do local _, all = Change(id, false, allChars, log); forAll = forAll or (all and not allChars) end
+    -- the Free UI layout, when asked (each addon that knows it moves to a "Free UI" profile)
+    if layoutWanted and ns.ApplyFreeLayout then
+        local r, err = ns.ApplyFreeLayout({ chat = layoutChat })
+        if r then
+            log[#log + 1] = string.format("layout %dx%d: %s%s", r.W, r.H, table.concat(r.done, ", "),
+                #r.failed > 0 and (" | failed: " .. table.concat(r.failed, "; ")) or "")
+            if db then db.layoutDone = { done = r.done, failed = r.failed } end
+        else log[#log + 1] = "layout not applied: " .. tostring(err) end
+    end
     -- the game keeps the new states only once they are saved (its own AddOns list does this on "Okay")
     local save = A("SaveAddOns")
     if save then local ok, err = pcall(save); log[#log + 1] = "SaveAddOns: " .. (ok and "ok" or tostring(err)) end
@@ -185,6 +195,15 @@ local function Build()
             else tag:SetText(""); card:SetAlpha(want[m.id] and 1 or 0.7) end
         end)
     end
+    -- layout choices (lot 3 of the layout plan; the full 3-step window comes later)
+    local ly = -52 - 7 * ROWH - 6
+    local lcap = kit:Text(p, 11, C.accent); lcap:SetPoint("TOPLEFT", kit.LX, ly); lcap:SetText("LAYOUT")
+    kit:Flow(lcap, "TOPLEFT", kit.LX, ly)
+    local lsw = kit:Switch(p, function() return layoutWanted end, function(v) layoutWanted = v; kit:Refresh() end)
+    lsw:SetPoint("TOPLEFT", kit.LX, ly - 22); kit:Flow(lsw, "TOPLEFT", kit.LX, ly - 22)
+    local ltx = kit:Text(p, 13, C.text); ltx:SetPoint("LEFT", lsw, "RIGHT", 10, 0); ltx:SetText("Put the modules on the Free UI layout for this screen")
+    kit:Segmented(p, { { "tabs", "Chat: one window with tabs" }, { "side", "Chat: windows side by side" } }, kit.RX, ly - 22, kit.COLW,
+        function() return layoutChat end, function(v) layoutChat = v; kit:Refresh() end)
     kit:OnRefresh(function()
         local names = {}
         for other in pairs(ns.overlapOthers or {}) do names[#names + 1] = other end

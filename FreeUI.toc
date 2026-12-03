@@ -11,6 +11,7 @@
 
 Libs\LibStub\LibStub.lua
 Libs\LibFreeUI-1.0\LibFreeUI-1.0.lua
+Libs\LibFreeLayout-1.0\LibFreeLayout-1.0.lua
 
 Layout.lua
 FreeUI.lua

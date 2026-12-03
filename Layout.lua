@@ -260,7 +260,7 @@ function ns.ComputeLayout(W, H, opts)
     local out, left = {}, {}
     for _, e in ipairs(els) do
         local x, y = Offset(e.point, rects[e.key], W, H)
-        out[e.key] = { point = e.point, x = x, y = y, rect = rects[e.key], moved = moved[e.key], label = e.label }
+        out[e.key] = { point = e.point, x = x, y = y, w = e.w, h = e.h, rect = rects[e.key], moved = moved[e.key], label = e.label }
     end
     for i = 1, #placed do
         for j = i + 1, #placed do
@@ -281,4 +281,20 @@ function ns.ScreenPixels()
         local w, h = GetPhysicalScreenSize()
         if w and h and w > 0 then return w, h end
     end
+end
+
+-- puts every installed Free addon on the layout for this screen (out of combat; a reload follows):
+-- pixel-perfect scale, then each addon's applier (LibFreeLayout 2). Returns a short report.
+function ns.ApplyFreeLayout(opts)
+    local W, H = ns.ScreenPixels()
+    if not W then return nil, "screen size unknown (Free Hub's setup wizard can set it)" end
+    local layout, _, o = ns.ComputeLayout(W, H, opts)
+    if SetCVar then
+        pcall(SetCVar, "useUiScale", "1")
+        pcall(SetCVar, "uiScale", string.format("%.4f", 768 / H))
+    end
+    local LFL = LibStub("LibFreeLayout-1.0", true)
+    if not LFL or not LFL.ApplyLayout then return nil, "LibFreeLayout 2 missing" end
+    local done, failed = LFL:ApplyLayout(layout, o)
+    return { W = W, H = H, done = done, failed = failed, opts = o }
 end
