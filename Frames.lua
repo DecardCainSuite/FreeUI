@@ -107,10 +107,15 @@ function ns.PlaceGameFrames()
                 local f = _G[name]
                 if Usable(f) then
                     ok = Put(f, e, g.dy, g.height and "height" or nil) and ok
-                    -- put back after the game's own placing (Edit Mode systems), one frame later
-                    if not hooked[f] and f.ApplySystemAnchor then
+                    -- put back after the game's own placing, one frame later: Edit Mode systems (ApplySystemAnchor),
+                    -- and frames the game's side containers lay out themselves (the quest tracker stayed at the
+                    -- game's place, 03/12): any SetPoint that is not ours
+                    if not hooked[f] then
                         hooked[f] = true
-                        hooksecurefunc(f, "ApplySystemAnchor", function() ns.QueuePlace() end)
+                        if f.ApplySystemAnchor then hooksecurefunc(f, "ApplySystemAnchor", function() ns.QueuePlace() end) end
+                        hooksecurefunc(f, "SetPoint", function(self, _, rel)
+                            if not busy then ns.QueuePlace() end
+                        end)
                     end
                 end
             end
