@@ -2,6 +2,10 @@
 
 Newest first. Each section is what was sent to CurseForge.
 
+## Free UI 0.1.1
+
+- Layout: Details! windows now take their place too (Details! kept putting them back where it had saved them).
+
 ## Free UI 0.1.0
 
 First version.
