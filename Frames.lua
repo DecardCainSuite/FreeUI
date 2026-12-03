@@ -78,7 +78,10 @@ local function PlaceMeters(places, mode)
         local e = places[keys[i]]
         if not e then break end
         if w.details then
-            local inst, TITLE = w.details, 20          -- Details!' title bar sits above its window
+            -- local inst, TITLE = w.details, 20
+            -- 22: Details!' title bar sits above its window; with Free Threat's look (title bar 20 + its line) the windows
+            -- were 2 px taller than the threat meter next to them (03/12, capture)
+            local inst, TITLE = w.details, 22
             local f = inst.baseframe
             -- 03/12: Details! put its windows back where it had saved them (its own restore runs after ours, and
             -- windows stuck together move as one). Now: unstick them, place, save in Details!' own data, restore
