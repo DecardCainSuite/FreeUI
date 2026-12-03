@@ -3,7 +3,7 @@
 First version.
 
 - One install for the whole Free suite: the CurseForge app brings every module with it.
-- **Choose your modules** at the first login: every Free addon with a switch, a short description and its icon; Apply enables or disables them and reloads the interface. For this character or all of them.
+- **Choose your modules** at the first login: every Free addon with a switch, a short description and its icon; Apply enables or disables them and reloads the interface. The switches are the same as the Free Hub list (change one, the other follows) and apply to all your characters.
 - Warns when another addon already does a module's job (ElvUI, Bartender4, Dominos, Plater, Chattynator, Bagnon...).
 - Apply now saves the choice before the reload (the game kept the modules on), and says after the reload if a change did not take.
 - Per character: every new character gets the window at its first login.

@@ -70,7 +70,15 @@ function ns.Overlaps(isLoaded)
 end
 
 local db
-local want = {}
+-- local want = {}
+-- the wanted on/off states are Free Hub's (its sidebar switches): both windows show and change the same thing (03/12)
+local want = setmetatable({}, {
+    __index = function(_, id)
+        if FreeHub and FreeHub.WantAddOn then return FreeHub:WantAddOn(id) end
+        return false
+    end,
+    __newindex = function(_, id, v) if FreeHub and FreeHub.SetWantAddOn then FreeHub:SetWantAddOn(id, v) end end,
+})
 -- the choices of the Layout step (kept per character, so the window opens as it was left)
 local function Choice(k, default) if db and db[k] ~= nil then return db[k] end return default end
 local function SetChoice(k, v) if db then db[k] = v end end
@@ -82,7 +90,9 @@ local function State(id)
     local name, _, _, loadable, reason = GetInfo(id)
     if not name or reason == "MISSING" then return { installed = false, enabled = false } end
     local loaded = Loaded(id)
-    return { installed = true, enabled = reason ~= "DISABLED", loaded = loaded }
+    -- return { installed = true, enabled = reason ~= "DISABLED", loaded = loaded }
+    -- on = loaded now (GetAddOnInfo answers for all characters and misses a per-character "off"), as in Free Hub
+    return { installed = true, enabled = loaded, loaded = loaded }
 end
 
 -- ------------------------------------------------------------ window: three steps, one reload
@@ -165,10 +175,13 @@ local function Apply(allChars)
     local state = {}
     for _, m in ipairs(ns.MODULES) do state[m.id] = State(m.id) end
     local en, dis = ns.Plan(ns.MODULES, state, want)
-    local log = { "Apply at " .. date("%H:%M:%S") .. ", names tried: " .. table.concat(Names(), ", ") }
+    local log = { "Apply at " .. date("%H:%M:%S") .. ", enable: " .. table.concat(en, ", ") .. " | disable: " .. table.concat(dis, ", ") }
     local forAll = false
-    for _, id in ipairs(en) do local _, all = Change(id, true, allChars, log); forAll = forAll or (all and not allChars) end
-    for _, id in ipairs(dis) do local _, all = Change(id, false, allChars, log); forAll = forAll or (all and not allChars) end
+    -- for _, id in ipairs(en) do local _, all = Change(id, true, allChars, log); forAll = forAll or (all and not allChars) end
+    -- for _, id in ipairs(dis) do local _, all = Change(id, false, allChars, log); forAll = forAll or (all and not allChars) end
+    -- one engine for both windows: Free Hub switches the addons for all characters (the only call this server takes)
+    if FreeHub and FreeHub.ApplyAddOnChanges then FreeHub:ApplyAddOnChanges()
+    else for _, id in ipairs(en) do Change(id, true, true, log) end; for _, id in ipairs(dis) do Change(id, false, true, log) end end
     -- step 2: the Free UI layout (each addon that knows it moves to a "Free UI" profile, the game's frames follow)
     if Choice("layoutWanted", true) and ns.ApplyFreeLayout then
         local r, err = ns.ApplyFreeLayout({ chat = Choice("layoutChat", "tabs"), meters = Choice("meters", Loaded("Details") and "details" or "game") })
@@ -251,7 +264,7 @@ local function Build()
 
     -- ---------------------------------------------------------------- 1. modules
     local p = pages.modules
-    local intro = kit:Hint(p, "Keep the modules you want. Switched-off modules are disabled for this character and can come back here any time (Free Hub > Free UI, or /freeui). Nothing changes before \"Apply and reload\".", PAD, 0, kit.W - 2 * PAD)
+    local intro = kit:Hint(p, "Keep the modules you want. Switched-off modules are disabled for all your characters (the switches are the same as in the Free Hub list) and can come back here any time (Free Hub > Free UI, or /freeui). Nothing changes before \"Apply and reload\".", PAD, 0, kit.W - 2 * PAD)
     kit:Flow(intro, "TOPLEFT", PAD, 0, kit.W - 2 * PAD)
     local warn = kit:Text(p, 11, C.accent); warn:SetPoint("TOPLEFT", PAD, -30); warn:SetWidth(kit.W - 2 * PAD); warn:SetJustifyH("LEFT")
     kit:Flow(warn, "TOPLEFT", PAD, -30, kit.W - 2 * PAD)
@@ -372,9 +385,9 @@ local function Build()
     allOn:SetPoint("LEFT", PAD, 0)
     local allOff = kit:Button(footer, "All off", 80, false, function() for _, m in ipairs(ns.MODULES) do want[m.id] = false end; kit:Refresh() end)
     allOff:SetPoint("LEFT", allOn, "RIGHT", 8, 0)
-    local acl = kit:Text(footer, 13, C.text); acl:SetPoint("LEFT", allOff, "RIGHT", 24, 0); acl:SetText("All my characters")
-    local acs = kit:Switch(footer, function() return allChars end, function(v) allChars = v end)
-    acs:SetPoint("LEFT", acl, "RIGHT", 10, 0)
+    -- "All my characters" switch removed: changes are always for all characters (the only call this server takes)
+    local acl = kit:Text(footer, 11, C.muted); acl:SetPoint("LEFT", allOff, "RIGHT", 24, 0); acl:SetText("Same switches as the Free Hub list · all your characters")
+    local acs = acl
     local apply = kit:Button(footer, "Apply and reload", 160, true, function() end)
     apply:SetPoint("RIGHT", -PAD, 0)
     local nextB = kit:Button(footer, "Next", 90, false, function()
@@ -405,7 +418,7 @@ local function Prime()
     ns.overlaps = ns.Overlaps(Loaded)
     ns.overlapOthers = {}
     for _, other in pairs(ns.overlaps) do ns.overlapOthers[other] = true end
-    for _, m in ipairs(ns.MODULES) do want[m.id] = State(m.id).enabled end
+    -- for _, m in ipairs(ns.MODULES) do want[m.id] = State(m.id).enabled end   -- the wanted states are Free Hub's now
     settings = Settings()
 end
 
@@ -433,8 +446,8 @@ ev:SetScript("OnEvent", function(_, event, name)
             local bad = {}
             for _, id in ipairs(db.applied.disable or {}) do if Loaded(id) then bad[#bad + 1] = id end end
             for _, id in ipairs(db.applied.enable or {}) do if not Loaded(id) then bad[#bad + 1] = id end end
-            if #bad > 0 then
-                Print("the game did not take these changes for this character: " .. table.concat(bad, ", ") .. ". On this server an addon cannot name a character whose name has a space: switch on \"All my characters\" (it changes every character), or use the game's AddOns list. Details: /freeui debug.")
+            if #bad > 0 and not (FreeHub and FreeHub.ApplyAddOnChanges) then   -- Free Hub says it otherwise
+                Print("the game did not take these changes: " .. table.concat(bad, ", ") .. ". Use the game's AddOns list for these. Details: /freeui debug.")
                 db.seen = nil
             else
                 db.seen = true
