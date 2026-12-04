@@ -23,7 +23,7 @@ ns.LAYOUT = {
       h = function(W, H, o)
           if o.row == "narrow" then return math.min(603, H - 4 - (4 + o.chatH + 4 + 319) - 8) end
           -- wide: shorter only when the raid (at the party's place) reaches under the minimap column
-          if W / 2 - (887 + 272) < 4 + 273 + 4 then return math.min(603, H - 4 - (480 - o.dy + 305) - 8) end
+          if W / 2 - (917 + 272) < 4 + 273 + 4 then return math.min(603, H - 4 - (480 - ns.BAND_DROP - o.dy + 305) - 8) end
           return 603
       end },
     { key = "AB:stance", label = "Stances", point = "TOPLEFT", x = 285, y = -4, w = 309, h = 30 },
@@ -36,18 +36,19 @@ ns.LAYOUT = {
     -- quests below it, boss frames at their left
     { key = "AU:native", label = "Buffs (game, all)", point = "TOPRIGHT", x = -4, y = -4, w = 420, h = 100 },
     { key = "QT:tracker", label = "Quests", point = "TOPRIGHT", x = -4, y = -112, w = 280,
-      h = function(W, H, o) return math.min(560, H - 112 - (570 - o.dy)) end },
+      h = function(W, H, o) return math.min(560, H - 112 - (570 - ns.BAND_DROP - o.dy)) end },
     { key = "UF:boss", label = "Boss", point = "TOPRIGHT", x = -292, y = -112, w = 220, h = 313 },
     -- bottom left: the chat pack. Tabs: one window. Side by side: main, Guild, Whispers, Loot, as many as fit
     -- (Loot goes to the bottom-right corner when it does not fit here). Then the vertical bar 5.
     { key = "CHAT:main", label = "Chat", point = "BOTTOMLEFT", x = 4, y = 4, w = 544, h = 231 },
     { key = "CHAT:guild", label = "Guild", point = "BOTTOMLEFT", pack = 1, y = 4, w = 400, h = 231, when = { chat = "side" } },
     { key = "CHAT:whisper", label = "Whispers", point = "BOTTOMLEFT", pack = 2, y = 4, w = 400, h = 231, when = { chat = "side" } },
-    { key = "AB:bar5", label = "Bar 5", point = "BOTTOMLEFT", after = "PACK", y = 4, w = 28, h = 231 },
+    -- { key = "AB:bar5", label = "Bar 5", point = "BOTTOMLEFT", after = "PACK", y = 4, w = 28, h = 231 },   -- 0.1: upright beside the chat
+    -- (0.1.2: bar 5 is a fourth row of 12 under bar 4, see the centre)
     -- raid: party and raid never show together, so on wide screens the raid takes the party's place, left of the
     -- centre (its right edge where the party's is); narrow screens: above the chat, narrower cells
-    { key = "UF:raid", label = "Raid 1-20", point = "BOTTOM", x = -887, y = 480, w = 544, h = 203, group = "group", when = { row = "wide" } },
-    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOM", x = -887, y = 480, w = 544, h = 305, group = "group", when = { row = "wide" } },
+    { band = true, key = "UF:raid", label = "Raid 1-20", point = "BOTTOM", x = -917, y = 480, w = 544, h = 203, group = "group", when = { row = "wide" } },
+    { band = true, key = "UF:raid2", label = "Raid 21-40", point = "BOTTOM", x = -917, y = 480, w = 544, h = 305, group = "group", when = { row = "wide" } },
     { key = "UF:raid", label = "Raid 1-20", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 203, group = "group", when = { row = "narrow" } },
     { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 305, group = "group", when = { row = "narrow" } },
     -- bottom right: damage / healing / threat meters in a column against the edge; the Loot window (Free Chat's
@@ -67,26 +68,29 @@ ns.LAYOUT = {
     { key = "AB:bar1", label = "Bar 1", point = "BOTTOM", x = 0, y = 115, w = 359, h = 29 },
     { key = "AB:bar6", label = "Bar 6", point = "BOTTOM", x = 0, y = 85, w = 359, h = 29 },
     { key = "AB:bar4", label = "Bar 4", point = "BOTTOM", x = 0, y = 55, w = 359, h = 29 },
-    { key = "AB:bar3", label = "Bar 3", point = "BOTTOM", x = -226, y = 19, w = 89, h = 119 },
-    { key = "AB:bar2", label = "Bar 2", point = "BOTTOM", x = 226, y = 19, w = 89, h = 119 },
+    -- 0.1.2 (Thibault, 04/12): bar 5 a fourth row under bar 4; bars 3 and 2 as tall as the four rows (tops and
+    -- bottoms aligned with them) and 6 px further from the centre
+    { key = "AB:bar5", label = "Bar 5", point = "BOTTOM", x = 0, y = 25, w = 359, h = 29 },
+    { key = "AB:bar3", label = "Bar 3", point = "BOTTOM", x = -232, y = 25, w = 89, h = 119 },
+    { key = "AB:bar2", label = "Bar 2", point = "BOTTOM", x = 232, y = 25, w = 89, h = 119 },
     { key = "AB:pet", label = "Pet bar", point = "BOTTOM", x = 0, y = 146, w = 349, h = 30 },
     { key = "DB:dt", label = "Data bar", point = "BOTTOM", x = 0, y = 1, w = 359, h = 20 },
-    { key = "UF:player", label = "Player", point = "BOTTOM", x = -321, y = 480, w = 280, h = 54 },
-    { key = "UF:target", label = "Target", point = "BOTTOM", x = 320, y = 480, w = 280, h = 54 },
-    { key = "UF:targettarget", label = "ToT", point = "BOTTOM", x = 391, y = 425, w = 140, h = 28 },
-    { key = "UF:focus", label = "Focus", point = "BOTTOM", x = 611, y = 460, w = 200, h = 40 },
-    { key = "UF:pet", label = "Pet", point = "BOTTOM", x = -344, y = 418, w = 140, h = 28 },
-    { key = "UF:party", label = "Party", point = "BOTTOM", x = -725, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
+    { band = true, key = "UF:player", label = "Player", point = "BOTTOM", x = -321, y = 480, w = 280, h = 54 },
+    { band = true, key = "UF:target", label = "Target", point = "BOTTOM", x = 320, y = 480, w = 280, h = 54 },
+    { band = true, key = "UF:targettarget", label = "ToT", point = "BOTTOM", x = 391, y = 425, w = 140, h = 28 },
+    { band = true, key = "UF:focus", label = "Focus", point = "BOTTOM", x = 611, y = 460, w = 200, h = 40 },
+    { band = true, key = "UF:pet", label = "Pet", point = "BOTTOM", x = -344, y = 418, w = 140, h = 28 },
+    { band = true, key = "UF:party", label = "Party", point = "BOTTOM", x = -755, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
     { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 220, h = 319, group = "group", when = { row = "narrow" } },
     -- class resource (combo points, holy power, second power bar...) above the cast bar, between player and target
-    { key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 534, w = 250, h = 14 },
+    { band = true, key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 534, w = 250, h = 14 },
     { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 378, w = 297, h = 26 },
-    { key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 320, y = 455, w = 280, h = 18 },
-    { key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -367, y = 548, w = 496, h = 124, when = { row = "wide" } },
-    { key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -367, y = 448, w = 496, h = 31, when = { row = "wide" } },
+    { band = true, key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 320, y = 455, w = 280, h = 18 },
+    { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -397, y = 548, w = 496, h = 124, when = { row = "wide" } },
+    { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -397, y = 448, w = 496, h = 31, when = { row = "wide" } },
     -- narrow screens: the player's auras go right above the player frame, so the raid fits above the meters
-    { key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -200, y = 591, w = 496, h = 124, when = { row = "narrow" } },
-    { key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -200, y = 556, w = 496, h = 31, when = { row = "narrow" } },
+    { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -200, y = 591, w = 496, h = 124, when = { row = "narrow" } },
+    { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -200, y = 556, w = 496, h = 31, when = { row = "narrow" } },
     { key = "AB:zone", label = "Zone button", point = "BOTTOM", x = 0, y = 333, w = 52, h = 52, free = true },   -- only in some zones, over the swing bars as in ElvUI
     { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 341, w = 361, h = 14 },
     { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 326, w = 361, h = 14 },
@@ -99,7 +103,7 @@ ns.LAYOUT = {
     { key = "GF:alerts", label = "Alerts, loot rolls", point = "TOP", x = 0, y = -278, w = 400, h = 100 },
     { key = "GF:loc", label = "Loss of control", point = "TOP", x = 0, y = -382, w = 256, h = 58 },
     -- the vehicle exit button right of bar 2
-    { key = "GF:vehicle", label = "Leave vehicle", point = "BOTTOM", x = 292, y = 19, w = 32, h = 32 },
+    { key = "GF:vehicle", label = "Leave vehicle", point = "BOTTOM", x = 300, y = 25, w = 32, h = 32 },
 }
 
 -- who keeps its place when two collide (first never moves)
@@ -110,6 +114,8 @@ ns.LAYOUT_PRIORITY = { "CHAT:main", "FMM:minimap", "AB:bar1", "AB:bar6", "AB:bar
     "GF:mirror", "GF:errors", "GF:raidwarn", "GF:alerts", "GF:loc", "GF:vehicle" }
 
 local GAP = -1
+-- 0.1.2 (Thibault, 04/12): the unit frames' band (player, target, their auras, party / raid on wide screens) lower
+ns.BAND_DROP = 60          -- auras, party and raid 30 px further left (they would touch the cast bar / the auras)
 
 local function Want(e, opts)
     if not e.when then return true end
@@ -123,8 +129,8 @@ end
 --  pack: how many extra chat windows fit side by side at the left (0 with tabs), loot: where the Loot window goes
 --        ("pack" = 4th window of the pack, "tab" = a tab of the main chat).
 local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (bar 3 / bar 2 included) and a margin
-local SIDE_W, BAR5_W, LOOT_W = 400, 28, 400
-local RAID_LEFT = 887 + 272              -- the wide raid's left edge, from the centre
+local SIDE_W, BAR5_W, LOOT_W = 400, 0, 400     -- 0.1.2: bar 5 no longer beside the chat (was 28)
+local RAID_LEFT = 917 + 272              -- the wide raid's left edge, from the centre
 -- short screens (1080p, 1200p): the centre band 120 px lower, a 444 x 210 chat
 local SHORT_H, SHORT_DY = 1300, 120
 function ns.LayoutFit(W, H, chat)
@@ -134,7 +140,7 @@ function ns.LayoutFit(W, H, chat)
     local row = (W / 2 - RAID_LEFT) < 4 and "narrow" or "wide"
     local pack, loot = 0, nil
     if chat == "side" then
-        local used = 4 + chatW + 4 + BAR5_W + 4
+        local used = 4 + chatW + 4
         for n = 1, 3 do
             if used + n * (SIDE_W + 4) <= room then pack = n end
         end
@@ -188,10 +194,11 @@ function ns.ComputeLayout(W, H, opts)
             if c.meter then c.w, c.h = o.meter, o.chatH end
             -- chat-sized pieces of the bottom corners
             if c.key == "CHAT:main" then c.w, c.h = o.chatW, o.chatH end
-            if c.pack or c.key == "AB:bar5" then c.h = o.chatH end
+            if c.pack then c.h = o.chatH end
             if c.chatTop then c.y = 4 + o.chatH + 4 end
             -- short screens: the centre band (unit frames, cast bars, swing, auras) 120 px lower
             if o.dy > 0 and c.point == "BOTTOM" and c.y >= 300 then c.y = c.y - o.dy end
+            if c.band then c.y = c.y - ns.BAND_DROP end
             els[#els + 1] = c; byKey[c.key] = c
         end
     end

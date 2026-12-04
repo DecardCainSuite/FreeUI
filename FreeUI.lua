@@ -432,6 +432,11 @@ function ns.Open(step)
     kit:Refresh()
 end
 
+-- 0.1.2: Free Hub's "Setup wizard" button and /free setup open this window when Free UI is here, so both do the
+-- same thing (they set different things before: Free Hub's wizard had no layout)
+FreeUIAPI = FreeUIAPI or {}
+FreeUIAPI.Open = function(step) ns.Open(step) end
+
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
