@@ -75,26 +75,28 @@ ns.LAYOUT = {
     { key = "AB:bar2", label = "Bar 2", point = "BOTTOM", x = 232, y = 25, w = 89, h = 119 },
     { key = "AB:pet", label = "Pet bar", point = "BOTTOM", x = 0, y = 146, w = 349, h = 30 },
     { key = "DB:dt", label = "Data bar", point = "BOTTOM", x = 0, y = 1, w = 359, h = 20 },
-    { band = true, key = "UF:player", label = "Player", point = "BOTTOM", x = -321, y = 480, w = 280, h = 54 },
-    { band = true, key = "UF:target", label = "Target", point = "BOTTOM", x = 320, y = 480, w = 280, h = 54 },
-    { band = true, key = "UF:targettarget", label = "ToT", point = "BOTTOM", x = 391, y = 425, w = 140, h = 28 },
+    { band = true, key = "UF:player", label = "Player", point = "BOTTOM", x = -300, y = 480, w = 250, h = 48 },
+    { band = true, key = "UF:target", label = "Target", point = "BOTTOM", x = 300, y = 480, w = 250, h = 48 },
+    { band = true, key = "UF:targettarget", label = "ToT", point = "BOTTOM", x = 365, y = 425, w = 120, h = 24 },
     { band = true, key = "UF:focus", label = "Focus", point = "BOTTOM", x = 611, y = 460, w = 200, h = 40 },
-    { band = true, key = "UF:pet", label = "Pet", point = "BOTTOM", x = -344, y = 418, w = 140, h = 28 },
+    { band = true, key = "UF:pet", label = "Pet", point = "BOTTOM", x = -365, y = 418, w = 120, h = 24 },
     { band = true, key = "UF:party", label = "Party", point = "BOTTOM", x = -755, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
     { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 220, h = 319, group = "group", when = { row = "narrow" } },
     -- class resource (combo points, holy power, second power bar...) above the cast bar, between player and target
-    { band = true, key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 534, w = 250, h = 14 },
-    { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 378, w = 297, h = 26 },
-    { band = true, key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 320, y = 455, w = 280, h = 18 },
+    { key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 252, w = 250, h = 12 },
+    { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 228, w = 260, h = 20 },
+    { band = true, key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 300, y = 455, w = 250, h = 16 },
     { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -397, y = 548, w = 496, h = 124, when = { row = "wide" } },
     { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -397, y = 448, w = 496, h = 31, when = { row = "wide" } },
     -- narrow screens: the player's auras go right above the player frame, so the raid fits above the meters
-    { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -200, y = 591, w = 496, h = 124, when = { row = "narrow" } },
-    { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -200, y = 556, w = 496, h = 31, when = { row = "narrow" } },
-    { key = "AB:zone", label = "Zone button", point = "BOTTOM", x = 0, y = 333, w = 52, h = 52, free = true },   -- only in some zones, over the swing bars as in ElvUI
-    { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 341, w = 361, h = 14 },
-    { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 326, w = 361, h = 14 },
-    { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 413, w = 297, h = 14 },
+    { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -300, y = 569, w = 360, h = 124, when = { row = "narrow" } },
+    { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -300, y = 534, w = 360, h = 31, when = { row = "narrow" } },
+    { key = "AB:zone", label = "Zone button", point = "BOTTOM", x = 0, y = 182, w = 52, h = 52, free = true },   -- only in some zones, over the swing bars as in ElvUI
+    { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 196, w = 260, h = 12 },
+    { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 182, w = 260, h = 12 },
+    { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 210, w = 260, h = 12 },
+    -- 0.1.3: the Free Auras class column (ForeverAuras group of the installed pack) gets its own place above the cast bar
+    { key = "FA:column", label = "Class auras", point = "BOTTOM", x = 0, y = 270, w = 200, h = 230 },
     -- the game's own frames of the top centre, stacked under the XP bar (Thibault, 03/12: "tu peux ranger en haut")
     { key = "GF:widgets", label = "Zone status", point = "TOP", x = 0, y = -26, w = 400, h = 48 },
     { key = "GF:mirror", label = "Breath / fatigue", point = "TOP", x = 0, y = -78, w = 280, h = 58 },
@@ -109,13 +111,13 @@ ns.LAYOUT = {
 -- who keeps its place when two collide (first never moves)
 ns.LAYOUT_PRIORITY = { "CHAT:main", "FMM:minimap", "AB:bar1", "AB:bar6", "AB:bar4", "AB:bar3", "AB:bar2", "DB:dt", "AB:pet",
     "DB:xp", "UF:player", "UF:target", "UF:castbar", "UF:targetcast", "UF:pet", "UF:targettarget", "UF:focus", "FS:MH", "FS:OH",
-    "FS:RG", "AU:buffs", "AU:debuffs", "AB:zone", "QT:tracker", "MT:damage", "MT:heal", "FT:meter", "AB:bar5", "CHAT:gains",
+    "FS:RG", "FA:column", "AU:buffs", "AU:debuffs", "AB:zone", "QT:tracker", "MT:damage", "MT:heal", "FT:meter", "AB:bar5", "CHAT:gains",
     "UF:party", "UF:raid", "UF:raid2", "UF:boss", "AB:stance", "QT:lfg", "CHAT:guild", "CHAT:whisper", "GF:widgets",
     "GF:mirror", "GF:errors", "GF:raidwarn", "GF:alerts", "GF:loc", "GF:vehicle" }
 
 local GAP = -1
 -- 0.1.2 (Thibault, 04/12): the unit frames' band (player, target, their auras, party / raid on wide screens) lower
-ns.BAND_DROP = 60          -- auras, party and raid 30 px further left (they would touch the cast bar / the auras)
+ns.BAND_DROP = 110         -- auras, party and raid 30 px further left (they would touch the cast bar / the auras)
 
 local function Want(e, opts)
     if not e.when then return true end
@@ -132,7 +134,7 @@ local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (b
 local SIDE_W, BAR5_W, LOOT_W = 400, 0, 400     -- 0.1.2: bar 5 no longer beside the chat (was 28)
 local RAID_LEFT = 917 + 272              -- the wide raid's left edge, from the centre
 -- short screens (1080p, 1200p): the centre band 120 px lower, a 444 x 210 chat
-local SHORT_H, SHORT_DY = 1300, 120
+local SHORT_H, SHORT_DY = 1300, 0
 function ns.LayoutFit(W, H, chat)
     local short = H < SHORT_H
     local chatW, chatH = short and 444 or 544, short and 210 or 231
