@@ -15,6 +15,7 @@ local HUBMEDIA = "Interface\\AddOns\\FreeHub\\Media\\"
 
 local PREFIX = "|cffff8a3dFree UI|r: "
 local function Print(msg) print(PREFIX .. tostring(msg)) end
+ns.Print = ns.Print or Print
 
 -- the game's addon functions, looked up when used (C_AddOns on this client, the old globals elsewhere)
 local function A(name) return (C_AddOns and C_AddOns[name]) or _G[name] end
@@ -478,5 +479,6 @@ SlashCmdList.FREEUI = function(msg)
         return
     end
     if msg:match("^%s*layout") then ns.Open("layout") return end
+    if msg:match("^%s*menu") then if ns.GameMenuToggle then ns.GameMenuToggle() end return end
     ns.Open()
 end

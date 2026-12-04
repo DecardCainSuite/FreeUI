@@ -16,3 +16,4 @@ Libs\LibFreeLayout-1.0\LibFreeLayout-1.0.lua
 Layout.lua
 Frames.lua
 FreeUI.lua
+GameMenu.lua

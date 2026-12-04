@@ -1,5 +1,7 @@
 ## Free UI 0.1.3
 
+- **Game menu (Escape)**: in the suite's colours (graphite, ember line, flat buttons), with a **Free UI** button that opens Free Hub (or the Free UI window), as ElvUI does. /freeui menu turns it off.
+- **Windows in combat**: the options window closes when a fight starts and opens again when it ends (open in a fight, it could not be closed and Escape only emptied it).
 - Shared library LibFreeLayout 3 (one switch for every Free addon's move mode).
 - **Centre of the screen, lower and smaller**: from the action bars up, the swing timers (off hand, main hand, ranged), the cast bar and the class power, then a place kept for the Free Auras class column; player and target frames (250 x 48) on both sides, 50 px lower, with their cast bar, pet and target of target. Nothing overlaps any more (checked on every screen size).
 - The Free Auras class column is moved to its place when the layout is applied (Free Auras 1.2.1).
