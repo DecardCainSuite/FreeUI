@@ -96,7 +96,7 @@ ns.LAYOUT = {
     { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 182, w = 260, h = 12 },
     { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 210, w = 260, h = 12 },
     -- 0.1.3: the Free Auras class column (ForeverAuras group of the installed pack) gets its own place above the cast bar
-    { key = "FA:column", label = "Class auras", point = "BOTTOM", x = 0, y = 270, w = 200, h = 230 },
+    { key = "FA:column", label = "Class auras", point = "BOTTOM", x = 0, y = 270, w = 200, h = 320 },   -- grows upward from y = 270 (tallest column ~312)
     -- the game's own frames of the top centre, stacked under the XP bar (Thibault, 03/12: "tu peux ranger en haut")
     { key = "GF:widgets", label = "Zone status", point = "TOP", x = 0, y = -26, w = 400, h = 48 },
     { key = "GF:mirror", label = "Breath / fatigue", point = "TOP", x = 0, y = -78, w = 280, h = 58 },

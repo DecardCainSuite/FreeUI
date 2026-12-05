@@ -23,19 +23,37 @@ local function HideTex(region)
     end
 end
 
+local function Grad(t, top, bottom)
+    if t.SetGradient and CreateColor then
+        pcall(t.SetGradient, t, "VERTICAL", CreateColor(bottom[1], bottom[2], bottom[3], bottom[4] or 1), CreateColor(top[1], top[2], top[3], top[4] or 1))
+    else t:SetColorTexture(top[1], top[2], top[3], top[4] or 1) end
+end
+-- 05/12: less flat (Thibault): a light top-to-bottom gradient, a 1 px highlight on the top edge, a black outline,
+-- and an ember outline under the mouse
+local B_TOP, B_BOT = { 0.19, 0.198, 0.222, 1 }, { 0.12, 0.126, 0.142, 1 }
+local H_TOP, H_BOT = { 0.25, 0.235, 0.225, 1 }, { 0.16, 0.15, 0.145, 1 }
 local function SkinButton(b)
     if skinned[b] or not b.GetRegions then return end
     for _, r in ipairs({ b:GetRegions() }) do HideTex(r) end
     for _, k in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
         if b[k] then HideTex(b[k](b)) end
     end
-    local bg = b:CreateTexture(nil, "BACKGROUND", nil, -7)
-    bg:SetPoint("TOPLEFT", 1, -1); bg:SetPoint("BOTTOMRIGHT", -1, 1); bg:SetColorTexture(unpack(C.control))
     local edge = b:CreateTexture(nil, "BACKGROUND", nil, -8)
     edge:SetAllPoints(); edge:SetColorTexture(0, 0, 0, 1)
-    skinned[b] = { bg = bg }
-    b:HookScript("OnEnter", function(self) local s = skinned[self]; if s and On() then s.bg:SetColorTexture(unpack(C.hover)) end end)
-    b:HookScript("OnLeave", function(self) local s = skinned[self]; if s then s.bg:SetColorTexture(unpack(C.control)) end end)
+    local bg = b:CreateTexture(nil, "BACKGROUND", nil, -7)
+    bg:SetPoint("TOPLEFT", 1, -1); bg:SetPoint("BOTTOMRIGHT", -1, 1); bg:SetTexture("Interface\\Buttons\\WHITE8x8")
+    Grad(bg, B_TOP, B_BOT)
+    local hi = b:CreateTexture(nil, "BACKGROUND", nil, -6)
+    hi:SetPoint("TOPLEFT", 1, -1); hi:SetPoint("TOPRIGHT", -1, -1); hi:SetHeight(1); hi:SetColorTexture(1, 1, 1, 0.07)
+    skinned[b] = { bg = bg, edge = edge }
+    b:HookScript("OnEnter", function(self)
+        local s = skinned[self]; if not (s and On()) then return end
+        Grad(s.bg, H_TOP, H_BOT); s.edge:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.9)
+    end)
+    b:HookScript("OnLeave", function(self)
+        local s = skinned[self]; if not s then return end
+        Grad(s.bg, B_TOP, B_BOT); s.edge:SetColorTexture(0, 0, 0, 1)
+    end)
 end
 
 local function Buttons()
@@ -57,8 +75,19 @@ local function SkinFrame()
         local bg = back:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(unpack(C.bg))
         local top = back:CreateTexture(nil, "BORDER"); top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(2)
         top:SetColorTexture(unpack(C.accent))
-        local shadow = back:CreateTexture(nil, "BACKGROUND", nil, -1)
-        shadow:SetPoint("TOPLEFT", -1, 1); shadow:SetPoint("BOTTOMRIGHT", 1, -1); shadow:SetColorTexture(0, 0, 0, 1)
+        local line = back:CreateTexture(nil, "BACKGROUND", nil, -1)
+        line:SetPoint("TOPLEFT", -1, 1); line:SetPoint("BOTTOMRIGHT", 1, -1); line:SetColorTexture(0, 0, 0, 1)
+        -- 05/12: a soft shadow around (as the suite's windows), a 1 px light inner edge and a slight gradient
+        local sh = back:CreateTexture(nil, "BACKGROUND", nil, -8)
+        sh:SetTexture("Interface\\AddOns\\FreeUI\\Media\\shadow")
+        sh:SetPoint("TOPLEFT", -30, 30); sh:SetPoint("BOTTOMRIGHT", 30, -30); sh:SetVertexColor(0, 0, 0, 0.8)
+        bg:SetTexture("Interface\\Buttons\\WHITE8x8"); Grad(bg, { 0.095, 0.1, 0.114, 0.98 }, { 0.06, 0.063, 0.072, 0.98 })
+        for _, side in ipairs({ { "TOPLEFT", "BOTTOMLEFT", true }, { "TOPRIGHT", "BOTTOMRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT" } }) do
+            local e = back:CreateTexture(nil, "BORDER")
+            e:SetPoint(side[1]); e:SetPoint(side[2])
+            if side[3] then e:SetWidth(1) else e:SetHeight(1) end
+            e:SetColorTexture(1, 1, 1, 0.06)
+        end
     end
     back:SetShown(On())
     if not On() then return end
