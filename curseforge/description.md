@@ -14,12 +14,14 @@ Press **Apply and reload**, done.
 
 - **Free Hub**: one minimap button and one window for every option of the suite, plus a setup wizard that places the frames for your screen.
 - **Unit Frames**, **Action Bars** (with a key binding mode), **Nameplates** (with a live preview), **Chat**, **Bags** (and the bank), **Tooltip**, **Data Bars**, **Swing Timer**, **Threat**, **Auras**, **Quality of Life**, **Group Finder** and **Guild** tools.
+- **Game menu (Escape)** in the suite's colours, with a **Free UI** button that opens the suite's options, as ElvUI does (`/freeui menu` turns it off).
 - One look everywhere: graphite and ember orange, clean 1-pixel borders, and the same options windows in every module (a side list of short pages, every control aligned).
 
 ## Good to know
 
 - Switched-off modules are disabled for this character only and can come back any time: Free Hub > Free UI, or `/freeui` (the switches are the same as in the Free Hub list).
 - Free UI warns you when another addon already does a module's job (ElvUI, Bartender4, Dominos, Plater, Chattynator, Bagnon...): keep one of the two.
+- The layout keeps the centre of the screen tidy: swing timers, cast bar and class power above the action bars, the Free Auras class column above them, player and target frames on both sides; nothing overlaps on any screen size.
 - Each module is also on CurseForge on its own, if you only want one.
 
 Made by DecardCain for the guild Cain. Questions and ideas: the Discord of the Free suite.
