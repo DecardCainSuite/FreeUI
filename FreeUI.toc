@@ -3,7 +3,7 @@
 ## Notes: The whole Free suite in one install: modules, a layout for your screen and the game's settings in three steps, one reload. /freeui
 ## Category: Interface Enhancements
 ## Author: DecardCain
-## Version: 0.1.2
+## Version: 0.1.3
 ## X-Curse-Project-ID: 1847135
 ## IconTexture: Interface\AddOns\FreeUI\Media\icon
 ## Dependencies: FreeHub
