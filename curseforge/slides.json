@@ -1,0 +1,50 @@
+{
+ "addon": "FreeUI",
+ "name": "Free UI",
+ "prefix": "fui",
+ "slides": [
+  {
+   "text": "The whole Free suite placed for your screen in one click: frames, bars, chat, minimap, auras and data bars.",
+   "bullets": [
+    "One layout for every Free addon",
+    "Grouped near the centre",
+    "Your own changes kept in your profiles"
+   ],
+   "shots": [
+    {
+     "id": "hero",
+     "what": "Whole screen with the Free UI layout",
+     "tag": "Free UI layout"
+    }
+   ]
+  },
+  {
+   "title": "Made for the fight",
+   "text": "Target, cast bars, swing, auras column and threat close to your character.",
+   "bullets": [
+    "Everything you watch, in one place"
+   ],
+   "shots": [
+    {
+     "id": "combat",
+     "what": "Same layout in a fight",
+     "tag": "In combat"
+    }
+   ]
+  },
+  {
+   "title": "The game menu, in the same look",
+   "text": "The Escape menu gets the suite's graphite and ember style, with a Free UI button.",
+   "bullets": [
+    "Shadow, gradient, ember outline on hover"
+   ],
+   "shots": [
+    {
+     "id": "menu",
+     "what": "Game menu",
+     "tag": "Game menu"
+    }
+   ]
+  }
+ ]
+}
