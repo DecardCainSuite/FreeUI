@@ -112,12 +112,7 @@ local function PlaceMeters(places, mode)
     return ok
 end
 
--- every frame back in its place (no-op without a saved layout)
-function ns.PlaceGameFrames()
-    local db = DB()
-    local places = db and db.frames
-    if not places or busy then return end
-    busy = true
+local function PlaceAll(db, places)
     local ok = true
     for _, g in ipairs(ns.GAME_FRAMES) do
         local e = places[g.key]
@@ -141,7 +136,19 @@ function ns.PlaceGameFrames()
         end
     end
     ok = PlaceMeters(places, db.meters) and ok
+    return ok
+end
+
+-- every frame back in its place (no-op without a saved layout)
+function ns.PlaceGameFrames()
+    local db = DB()
+    local places = db and db.frames
+    if not places or busy then return end
+    busy = true
+    -- the flag is cleared even when a placement raises an error, so it can never stay stuck
+    local run, ok = pcall(PlaceAll, db, places)
     busy = false
+    if not run then error(ok, 0) end
     pending = not ok
 end
 

@@ -1,3 +1,7 @@
+## Free UI 0.2.0
+
+- **Layout pass**: a failed placement pass no longer leaves the layout frozen until the next reload.
+
 ## Free UI 0.1.3
 
 - **Game menu (Escape)**: in the suite's colours (graphite, ember line, flat buttons), with soft shadow, gradient buttons and an ember outline under the mouse, and a **Free UI** button that opens Free Hub (or the Free UI window), as ElvUI does. /freeui menu turns it off.
