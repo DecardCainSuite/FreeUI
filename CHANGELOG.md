@@ -1,5 +1,8 @@
 ## Unreleased
 
+- **Nothing moves in a fight**: the game frames Free UI places are left alone during combat (protected or not) and placed again when the fight ends.
+- **Alerts and loot rolls** are no longer moved by Free UI: they keep the game's own place. The Toasts switch still hides them.
+
 - **Game popups** (new step 4 of the window, all off by default): hide the toasts (achievements, objectives, rare loot), the boss banner, the zone text and the talking head. The frames are only held transparent, never removed; each switch applies at once.
 
 ## Free UI 0.2.0

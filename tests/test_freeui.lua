@@ -31,6 +31,20 @@ eq("buff placed", placed.buff and placed.buff[1], "TOPRIGHT")
 eq("quest placed", placed.quest and placed.quest[1], "TOPRIGHT")
 eq("quest height", placed.questH, out["QT:tracker"].h)
 eq("meters kept", FreeUICharDB.meters, "game")
+-- (audit, unreleased): nothing moves in a fight; the pass runs again after it
+placed.buff = nil
+InCombatLockdown = function() return true end
+ns.PlaceGameFrames()
+eq("no move in combat", placed.buff, nil)
+InCombatLockdown = function() return false end
+FIRE("PLAYER_REGEN_ENABLED")
+while TIMERS and #TIMERS > 0 do table.remove(TIMERS, 1)() end
+eq("placed after the fight", placed.buff and placed.buff[1], "TOPRIGHT")
+-- (audit, unreleased): alerts and loot roll frames are not moved by us any more
+local alerts = ns.GAME_FRAMES
+local nAlerts = 0
+for _, g in ipairs(alerts) do if g.key == "GF:alerts" then nAlerts = nAlerts + #g.frames end end
+eq("no alert frame placed", nAlerts, 0)
 -- the three steps
 SlashCmdList.FREEUI("layout")
 io.write(string.format("%d passed, %d failed\n", pass, fail))

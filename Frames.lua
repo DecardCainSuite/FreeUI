@@ -5,7 +5,7 @@
 --
 -- Rules (suite rules, see CLAUDE.md §5): the game's Edit Mode code is never called. A frame is put back in its
 -- place after the game places it (its ApplySystemAnchor, post-hooked; entering the world; Edit Mode's layouts
--- event; a new interface scale). A protected frame is only moved out of combat (after the fight otherwise).
+-- event; a new interface scale). Nothing is moved in combat: the pass waits for the end of the fight (0.2.1).
 -- Places come from the layout (LibFreeLayout applier "FreeUI") and are kept per character in FreeUICharDB.frames.
 
 local ADDON, ns = ...
@@ -24,7 +24,11 @@ ns.GAME_FRAMES = {
     { key = "GF:mirror", frames = { "MirrorTimerContainer", "MirrorTimer1" } },
     { key = "GF:errors", frames = { "UIErrorsFrame" } },
     { key = "GF:raidwarn", frames = { "RaidWarningFrame" } },
-    { key = "GF:alerts", frames = { "AlertFrame", "GroupLootContainer" } },
+    -- (audit, unreleased): AlertFrame and GroupLootContainer are no longer placed by us. Moving them is a write on the
+    -- game's alert and loot-roll layout that we cannot verify without the client (ElvUI sets
+    -- ignoreFramePositionManager and mouse off before moving them). Kept as an empty entry so the layout key stays.
+    -- { key = "GF:alerts", frames = { "AlertFrame", "GroupLootContainer" } },
+    { key = "GF:alerts", frames = {} },
     { key = "GF:loc", frames = { "LossOfControlFrame" } },
     { key = "GF:vehicle", frames = { "MainMenuBarVehicleLeaveButton" } },
 }
@@ -39,9 +43,11 @@ local function Usable(f)
 end
 
 -- one frame to one place; false when it has to wait for the end of the fight
+-- (audit, unreleased): nothing is moved in a fight, protected or not (the game's trackers and bars are not all protected,
+-- and a write from our code in combat can taint them); the pass waits for PLAYER_REGEN_ENABLED (pending).
 local function Put(f, e, dy, size)
     if not Usable(f) then return true end
-    if InCombatLockdown() and f.IsProtected and f:IsProtected() then return false end
+    if InCombatLockdown() then return false end
     local ok = pcall(function()
         f:ClearAllPoints()
         f:SetPoint(e.point, UIParent, e.point, e.x, e.y + (dy or 0))
@@ -77,7 +83,9 @@ local function PlaceMeters(places, mode)
     for i, w in ipairs(MeterWindows(mode)) do
         local e = places[keys[i]]
         if not e then break end
-        if w.details then
+        if w.details and InCombatLockdown() then
+            ok = false   -- (audit, unreleased): Details! windows wait for the end of the fight too
+        elseif w.details then
             -- local inst, TITLE = w.details, 20
             -- 22: Details!' title bar sits above its window; with Free Threat's look (title bar 20 + its line) the windows
             -- were 2 px taller than the threat meter next to them (03/12, capture)
