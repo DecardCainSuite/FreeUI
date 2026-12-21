@@ -5,6 +5,7 @@
 --   2. Layout: the Free UI layout for this screen (pixel-perfect scale, each module on a "Free UI" profile, the
 --      game's own frames placed by Frames.lua), with a picture of it, the chat style and the meters;
 --   3. Game settings: the game's settings most players change (Free Hub's lists; Free Hub keeps the old values).
+--   4. Game popups: switches that hide some of the game's own pop-ups (Hide.lua); they take effect at once.
 -- "Apply and reload" is a secure /reload button (ReloadUI() is protected on WoW Forever). /freeui opens it again.
 
 local ADDON, ns = ...
@@ -99,7 +100,7 @@ local function State(id)
 end
 
 -- ------------------------------------------------------------ window: three steps, one reload
-local STEPS = { { "modules", "1 · Modules" }, { "layout", "2 · Layout" }, { "game", "3 · Game settings" } }
+local STEPS = { { "modules", "1 · Modules" }, { "layout", "2 · Layout" }, { "game", "3 · Game settings" }, { "popups", "4 · Popups" } }
 local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Modules · layout · game settings", addon = ADDON,
                      icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 660 })
 kit.o.tabs = STEPS
@@ -382,6 +383,18 @@ local function Build()
     end
     g:SetScript("OnShow", FillSettings)
 
+    -- ---------------------------------------------------------------- 4. game popups (Hide.lua)
+    -- one switch and one line of explanation per option; each switch applies at once (no reload needed)
+    local pp = pages.popups
+    local ph = kit:Hint(pp, "The game's own pop-ups you may not want on screen. Each switch takes effect at once and only hides the frame: it comes back when the switch is off. Off by default.", LX, 0, kit.W - 2 * PAD)
+    kit:Flow(ph, "TOPLEFT", LX, 0, kit.W - 2 * PAD)
+    for i, o in ipairs(ns.HIDE_OPTIONS) do
+        local y = -48 - (i - 1) * 54
+        kit:SwitchRow(pp, o.label, LX, y, COLW, function() return ns.IsHidden(o.key) end,
+            function(v) ns.SetHidden(o.key, v); kit:Refresh() end)
+        kit:Hint(pp, o.what, LX, y - 20, COLW)
+    end
+
     -- ---------------------------------------------------------------- footer
     local allChars = false
     local allOn = kit:Button(footer, "All on", 80, false, function() for _, m in ipairs(ns.MODULES) do want[m.id] = true end; kit:Refresh() end)
@@ -404,7 +417,7 @@ local function Build()
     kit:OnRefresh(function()
         local t = kit.activeTab
         allOn:SetShown(t == "modules"); allOff:SetShown(t == "modules"); acl:SetShown(t == "modules"); acs:SetShown(t == "modules")
-        nextB:SetShown(t ~= "game"); back:SetShown(t ~= "modules")
+        nextB:SetShown(t ~= STEPS[#STEPS][1]); back:SetShown(t ~= "modules")
     end)
     if FreeHub and FreeHub.ReloadOverlay then
         local sec = FreeHub:ReloadOverlay(apply, function() Apply(allChars) end)

@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Game popups** (new step 4 of the window, all off by default): hide the toasts (achievements, objectives, rare loot), the boss banner, the zone text and the talking head. The frames are only held transparent, never removed; each switch applies at once.
+
 ## Free UI 0.2.0
 
 - **Layout pass**: a failed placement pass no longer leaves the layout frozen until the next reload.
