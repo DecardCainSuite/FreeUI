@@ -2,6 +2,17 @@
 
 Newest first. Each section is what was sent to CurseForge.
 
+## Free UI 0.3.1
+
+- Replaces 0.3.0, which was packaged with the previous version number and an unfinished changelog.
+- **Nothing moves in a fight**: the game frames Free UI places are left alone during combat (protected or not) and placed again when the fight ends.
+- **Alerts and loot rolls** are no longer moved by Free UI: they keep the game's own place. The Toasts switch still hides them.
+- **Game popups** (new step 4 of the window, all off by default): hide the toasts (achievements, objectives, rare loot), the boss banner, the zone text and the talking head. The frames are only held transparent, never removed; each switch applies at once.
+
+## Free UI 0.2.0
+
+- **Layout pass**: a failed placement pass no longer leaves the layout frozen until the next reload.
+
 ## Free UI 0.1.3
 
 - **Game menu (Escape)**: in the suite's colours (graphite, ember line, flat buttons), with soft shadow, gradient buttons and an ember outline under the mouse, and a **Free UI** button that opens Free Hub (or the Free UI window), as ElvUI does. /freeui menu turns it off.
