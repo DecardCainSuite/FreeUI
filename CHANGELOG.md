@@ -1,3 +1,7 @@
+## Free UI 0.3.2
+
+- **Narrower options**: rows, tabs and the side list are tighter, so the options fit in a much smaller Free Hub window.
+
 ## Free UI 0.3.1
 
 - Replaces 0.3.0, which was packaged with the previous version number and an unfinished changelog.

@@ -102,7 +102,7 @@ end
 -- ------------------------------------------------------------ window: three steps, one reload
 local STEPS = { { "modules", "1 · Modules" }, { "layout", "2 · Layout" }, { "game", "3 · Game settings" }, { "popups", "4 · Popups" } }
 local kit = UI:New({ name = "FreeUIModules", title = "Free UI", sub = "Modules · layout · game settings", addon = ADDON,
-                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 660 })
+                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 740, h = 660 })
 kit.o.tabs = STEPS
 
 -- enable state as the game sees it for a character (nil = "all characters"); nil if the client cannot say
