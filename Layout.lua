@@ -73,8 +73,10 @@ ns.LAYOUT = {
     { key = "AB:bar5", label = "Bar 5", point = "BOTTOM", x = 0, y = 25, w = 359, h = 29 },
     { key = "AB:bar3", label = "Bar 3", point = "BOTTOM", x = -232, y = 25, w = 89, h = 119 },
     { key = "AB:bar2", label = "Bar 2", point = "BOTTOM", x = 232, y = 25, w = 89, h = 119 },
-    { key = "AB:pet", label = "Pet bar", point = "BOTTOM", x = 0, y = 146, w = 349, h = 30 },
-    { key = "DB:dt", label = "Data bar", point = "BOTTOM", x = 0, y = 1, w = 359, h = 20 },
+    { key = "AB:pet", label = "Pet bar", point = "BOTTOM", x = 0, y = 146, w = 349, h = 30, when = { centre = "column" } },
+    { key = "AB:pet", label = "Pet bar", point = "BOTTOM", x = 0, y = 146, w = 349, h = 30, free = true, when = { centre = "rogue" } },
+    -- 0.4.0: as wide as the bars above it, bars 3 and 2 included (was 359, the four rows only)
+    { key = "DB:dt", label = "Data bar", point = "BOTTOM", x = 0, y = 1, w = 560, h = 20 },
     { band = true, key = "UF:player", label = "Player", point = "BOTTOM", x = -300, y = 480, w = 250, h = 48 },
     { band = true, key = "UF:target", label = "Target", point = "BOTTOM", x = 300, y = 480, w = 250, h = 48 },
     { band = true, key = "UF:targettarget", label = "ToT", point = "BOTTOM", x = 365, y = 425, w = 120, h = 24 },
@@ -82,9 +84,17 @@ ns.LAYOUT = {
     { band = true, key = "UF:pet", label = "Pet", point = "BOTTOM", x = -365, y = 418, w = 120, h = 24 },
     { band = true, key = "UF:party", label = "Party", point = "BOTTOM", x = -755, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
     { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 220, h = 319, group = "group", when = { row = "narrow" } },
+    -- 0.4.0: the centre has two arrangements (opts.centre).
+    --   "column", every class: swing bars, cast bar, class resource, then the one-column aura pack growing upward;
+    --   "rogue", with the Free Auras rogue pack (six auras, combo points included): swing bars right above the action
+    --   bars, the pack, then the cast bar above it, so nothing is drawn over the pack.
     -- class resource (combo points, holy power, second power bar...) above the cast bar, between player and target
-    { key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 252, w = 250, h = 12 },
-    { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 228, w = 260, h = 20 },
+    -- (the cast bar is 26 high in the look: 228 to 254)
+    { key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 256, w = 250, h = 12, when = { centre = "column" } },
+    { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 228, w = 260, h = 26, when = { centre = "column" } },
+    -- rogue: the bar of Free Unit Frames takes the place of the pack's combo points until the pack is installed
+    { key = "UF:classbar", label = "Class power", point = "BOTTOM", x = 0, y = 294, w = 250, h = 12, free = true, when = { centre = "rogue" } },
+    { key = "UF:castbar", label = "Cast bar", point = "BOTTOM", x = 0, y = 319, w = 260, h = 26, when = { centre = "rogue" } },
     { band = true, key = "UF:targetcast", label = "Target cast", point = "BOTTOM", x = 300, y = 455, w = 250, h = 16 },
     { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -397, y = 548, w = 496, h = 124, when = { row = "wide" } },
     { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -397, y = 448, w = 496, h = 31, when = { row = "wide" } },
@@ -92,11 +102,16 @@ ns.LAYOUT = {
     { band = true, key = "AU:buffs", label = "Buffs", point = "BOTTOM", x = -300, y = 569, w = 360, h = 124, when = { row = "narrow" } },
     { band = true, key = "AU:debuffs", label = "Debuffs", point = "BOTTOM", x = -300, y = 534, w = 360, h = 31, when = { row = "narrow" } },
     { key = "AB:zone", label = "Zone button", point = "BOTTOM", x = 0, y = 182, w = 52, h = 52, free = true },   -- only in some zones, over the swing bars as in ElvUI
-    { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 196, w = 260, h = 12 },
-    { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 182, w = 260, h = 12 },
-    { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 210, w = 260, h = 12 },
+    { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 196, w = 260, h = 12, when = { centre = "column" } },
+    { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 182, w = 260, h = 12, when = { centre = "column" } },
+    { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 210, w = 260, h = 12, when = { centre = "column" } },
+    { key = "FS:MH", label = "Swing MH", point = "BOTTOM", x = 0, y = 162, w = 260, h = 12, when = { centre = "rogue" } },
+    { key = "FS:OH", label = "Swing OH", point = "BOTTOM", x = 0, y = 148, w = 260, h = 12, when = { centre = "rogue" } },
+    { key = "FS:RG", label = "Swing RG", point = "BOTTOM", x = 0, y = 176, w = 260, h = 12, when = { centre = "rogue" } },
     -- 0.1.3: the Free Auras class column (ForeverAuras group of the installed pack) gets its own place above the cast bar
-    { key = "FA:column", label = "Class auras", point = "BOTTOM", x = 0, y = 270, w = 200, h = 320 },   -- grows upward from y = 270 (tallest column ~312)
+    { key = "FA:column", label = "Class auras", point = "BOTTOM", x = 0, y = 270, w = 200, h = 320, when = { centre = "column" } },   -- grows upward from y = 270 (tallest column ~312)
+    -- the rogue pack: cooldowns 195-247, buffs 250-273, energy 273-285, combo points and weapons 285-315
+    { key = "FA:rogue", label = "Rogue auras", point = "BOTTOM", x = 0, y = 195, w = 200, h = 120, when = { centre = "rogue" } },
     -- the game's own frames of the top centre, stacked under the XP bar (Thibault, 03/12: "tu peux ranger en haut")
     { key = "GF:widgets", label = "Zone status", point = "TOP", x = 0, y = -26, w = 400, h = 48 },
     { key = "GF:mirror", label = "Breath / fatigue", point = "TOP", x = 0, y = -78, w = 280, h = 58 },
@@ -111,7 +126,7 @@ ns.LAYOUT = {
 -- who keeps its place when two collide (first never moves)
 ns.LAYOUT_PRIORITY = { "CHAT:main", "FMM:minimap", "AB:bar1", "AB:bar6", "AB:bar4", "AB:bar3", "AB:bar2", "DB:dt", "AB:pet",
     "DB:xp", "UF:player", "UF:target", "UF:castbar", "UF:targetcast", "UF:pet", "UF:targettarget", "UF:focus", "FS:MH", "FS:OH",
-    "FS:RG", "FA:column", "AU:buffs", "AU:debuffs", "AB:zone", "QT:tracker", "MT:damage", "MT:heal", "FT:meter", "AB:bar5", "CHAT:gains",
+    "FS:RG", "FA:column", "FA:rogue", "AU:buffs", "AU:debuffs", "AB:zone", "QT:tracker", "MT:damage", "MT:heal", "FT:meter", "AB:bar5", "CHAT:gains",
     "UF:party", "UF:raid", "UF:raid2", "UF:boss", "AB:stance", "QT:lfg", "CHAT:guild", "CHAT:whisper", "GF:widgets",
     "GF:mirror", "GF:errors", "GF:raidwarn", "GF:alerts", "GF:loc", "GF:vehicle" }
 
@@ -130,7 +145,7 @@ end
 --       auras above the player frame then), "wide" otherwise;
 --  pack: how many extra chat windows fit side by side at the left (0 with tabs), loot: where the Loot window goes
 --        ("pack" = 4th window of the pack, "tab" = a tab of the main chat).
-local BARS_HALF = 226 + 45 + 8           -- half the width of the centre bars (bar 3 / bar 2 included) and a margin
+local BARS_HALF = 280 + 4                -- half the width of the centre bars (the data bar, the widest) and a margin
 local SIDE_W, BAR5_W, LOOT_W = 400, 0, 400     -- 0.1.2: bar 5 no longer beside the chat (was 28)
 local RAID_LEFT = 917 + 272              -- the wide raid's left edge, from the centre
 -- short screens (1080p, 1200p): the centre band 120 px lower, a 444 x 210 chat
@@ -184,6 +199,7 @@ end
 function ns.ComputeLayout(W, H, opts)
     local o = {}
     for k, v in pairs(opts or {}) do o[k] = v end
+    o.centre = o.centre or "column"
     for k, v in pairs(ns.LayoutFit(W, H, o.chat or "tabs")) do o[k] = v end
     o.W, o.H = W, H
     opts = o
@@ -304,6 +320,45 @@ function ns.ScreenPixels()
         local w, h = GetPhysicalScreenSize()
         if w and h and w > 0 then return w, h end
     end
+end
+
+-- 0.4.0: what the player's aura pack changes in the layout (pure). api = FreeAurasAPI (nil without Free Auras).
+--   pack = the pack that counts: the installed one, or the one the window will install (install = true);
+--   centre = "rogue" with the rogue pack; comboInPack = the pack is installed and shows the combo points, so the
+--   bar of Free Unit Frames stays off; profile = a profile for that class: "Free UI" is shared by all characters
+--   and must not take the places of one class.
+function ns.PackOptions(class, api, install)
+    local out = { centre = "column" }
+    if not (class and api and api.ClassPack) then return out end
+    local pack, installed = api.ClassPack(class)
+    if not pack or not (installed or install) then return out end
+    out.pack = pack.key
+    if pack.key == "rogue" then out.centre = "rogue" end
+    if pack.combo then
+        out.comboInPack = installed and true or false
+        out.profile = "Free UI " .. (pack.classTitle or pack.title)
+    end
+    return out
+end
+function ns.LayoutOptions(chat, meters, install)
+    local _, class = UnitClass("player")
+    local o = ns.PackOptions(class, FreeAurasAPI, install)
+    o.chat, o.meters = chat, meters
+    return o
+end
+
+-- the pack was imported after the layout (the window asks for it at the next login): put it in its place and
+-- switch off the second combo bar. Only these two addons, so nothing else the player moved is touched.
+function ns.PlacePack(opts)
+    local W, H = ns.ScreenPixels()
+    local LFL = LibStub("LibFreeLayout-1.0", true)
+    if not (W and LFL and LFL.appliers) then return false end
+    local layout, _, o = ns.ComputeLayout(W, H, opts)
+    o.only = "pack"
+    for _, addon in ipairs({ "FreeAuras", "FreeUnitFrames" }) do
+        if LFL.appliers[addon] then pcall(LFL.appliers[addon], layout, o) end
+    end
+    return true
 end
 
 -- puts every installed Free addon on the layout for this screen (out of combat; a reload follows):

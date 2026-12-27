@@ -175,6 +175,40 @@ end
 local SCREENS = { { 1920, 1080 }, { 2560, 1080 }, { 3840, 1080 }, { 1920, 1200 }, { 2560, 1440 }, { 3440, 1440 },
                   { 5120, 1440 }, { 2560, 1600 }, { 3840, 1600 }, { 3840, 2160 } }
 
+-- 0.4.0: the aura pack of the player's class, installed by this window. Only when Free Auras and ForeverAuras run,
+-- the class has a pack and none of its packs is installed.
+local function PackToInstall()
+    local api = FreeAurasAPI
+    if not (api and api.ClassPack and api.Ready and api.Ready()) then return nil end
+    local _, class = UnitClass("player")
+    local pack, installed = api.ClassPack(class)
+    if pack and not installed then return pack end
+end
+local function WantPack() return Choice("installPack", true) and PackToInstall() ~= nil end
+local function LayoutOptions()
+    return ns.LayoutOptions(Choice("layoutChat", "tabs"), Choice("meters", Loaded("Details") and "details" or "game"), WantPack())
+end
+
+-- after the reload: ForeverAuras' import window opens on the pack (the player clicks Import), then the pack goes to
+-- its place. Waits up to five minutes for the import; a refused or closed window changes nothing.
+local function InstallPack()
+    local pack = PackToInstall()
+    if not pack then return end
+    if InCombatLockdown() then C_Timer.After(5, InstallPack); return end
+    if not FreeAurasAPI.Install(pack.key) then return end
+    Print("click Import to add the " .. pack.title .. " auras; they go to their place on their own.")
+    local tries = 0
+    local function Wait()
+        tries = tries + 1
+        local now, installed = FreeAurasAPI.ClassPack(pack.class)
+        if installed and not InCombatLockdown() then
+            if now then ns.PlacePack(LayoutOptions()) end
+        elseif tries < 150 then C_Timer.After(2, Wait) end
+    end
+    C_Timer.After(2, Wait)
+end
+ns.InstallPack = InstallPack
+
 local function Apply(allChars)
     local state = {}
     for _, m in ipairs(ns.MODULES) do state[m.id] = State(m.id) end
@@ -188,7 +222,8 @@ local function Apply(allChars)
     else for _, id in ipairs(en) do Change(id, true, false, log) end; for _, id in ipairs(dis) do Change(id, false, false, log) end end
     -- step 2: the Free UI layout (each addon that knows it moves to a "Free UI" profile, the game's frames follow)
     if Choice("layoutWanted", true) and ns.ApplyFreeLayout then
-        local r, err = ns.ApplyFreeLayout({ chat = Choice("layoutChat", "tabs"), meters = Choice("meters", Loaded("Details") and "details" or "game") })
+        if db and WantPack() then db.packPending = true end
+        local r, err = ns.ApplyFreeLayout(LayoutOptions())
         if r then
             log[#log + 1] = string.format("layout %dx%d: %s%s", r.W, r.H, table.concat(r.done, ", "),
                 #r.failed > 0 and (" | failed: " .. table.concat(r.failed, "; ")) or "")
@@ -219,7 +254,7 @@ end
 
 -- a small picture of the layout for this screen (step 2)
 local COLOURS = {
-    CHAT = { 0.36, 0.55, 0.86 }, MT = { 0.24, 0.74, 0.55 }, FT = { 0.24, 0.74, 0.55 }, AB = { 0.55, 0.57, 0.62 },
+    FA = { 0.93, 0.72, 0.28 }, CHAT = { 0.36, 0.55, 0.86 }, MT = { 0.24, 0.74, 0.55 }, FT = { 0.24, 0.74, 0.55 }, AB = { 0.55, 0.57, 0.62 },
     UF = { 1, 0.54, 0.24 }, AU = { 0.85, 0.75, 0.35 }, GF = { 0.45, 0.47, 0.52 }, FMM = { 0.5, 0.7, 0.45 },
 }
 local function BuildPreview(parent, x, y, maxW, maxH)
@@ -234,7 +269,7 @@ local function BuildPreview(parent, x, y, maxW, maxH)
         for _, t in ipairs(texts) do t:Hide() end
         local W, H = ns.ScreenPixels()
         if not W then box:SetSize(maxW, 60); info:SetText("Screen size unknown: pick it above."); return end
-        local out, left = ns.ComputeLayout(W, H, { chat = Choice("layoutChat", "tabs") })
+        local out, left = ns.ComputeLayout(W, H, LayoutOptions())
         local k = math.min(maxW / W, maxH / H)
         box:SetSize(W * k, H * k)
         local i, j = 0, 0
@@ -327,7 +362,21 @@ local function Build()
         function() return Choice("layoutChat", "tabs") end, function(v) SetChoice("layoutChat", v); kit:Refresh() end)
     kit:Segmented(l, { { "game", "Meters: the game's" }, { "details", "Meters: Details!" } }, RX, Y(3) - 4, COLW,
         function() return Choice("meters", Loaded("Details") and "details" or "game") end, function(v) SetChoice("meters", v); kit:Refresh() end)
-    local preview = BuildPreview(l, LX, Y(4) - 8, kit.W - 2 * PAD, 494 - 150 - 40)
+    local packRow = kit:SwitchRow(l, "Add the aura pack of your class", LX, Y(4) - 4, COLW,
+        function() return WantPack() end, function(v) SetChoice("installPack", v); kit:Refresh() end)
+    local packHint = kit:Hint(l, "", RX, Y(4) - 8, COLW)
+    kit:OnRefresh(function()
+        local pack = PackToInstall()
+        if packRow and packRow.SetAlpha then packRow:SetAlpha(pack and 1 or 0.4) end
+        local api = FreeAurasAPI
+        local _, class = UnitClass("player")
+        local have, installed
+        if api and api.ClassPack then have, installed = api.ClassPack(class) end
+        packHint:SetText(pack and ("Free Auras · " .. pack.title .. ": after the reload, click Import in ForeverAuras.")
+            or (installed and ("Free Auras · " .. have.title .. " is already installed: the layout keeps its place."))
+            or "Needs Free Auras and ForeverAuras.")
+    end)
+    local preview = BuildPreview(l, LX, Y(5) - 8, kit.W - 2 * PAD, 494 - 150 - 40 - 40)
     kit:OnRefresh(function() if preview:IsVisible() then preview.Draw() end end)
     preview:SetScript("OnShow", function() preview.Draw() end)
 
@@ -476,6 +525,10 @@ ev:SetScript("OnEvent", function(_, event, name)
                 if (#(db.applied.disable or {}) + #(db.applied.enable or {})) > 0 then Print("modules updated.") end
             end
             db.applied = nil
+        end
+        if db and db.packPending then
+            db.packPending = nil
+            if C_Timer then C_Timer.After(5, InstallPack) end
         end
         if db and not db.seen and C_Timer then
             C_Timer.After(3, function() if not InCombatLockdown() then ns.Open() end end)
