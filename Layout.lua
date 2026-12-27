@@ -16,12 +16,13 @@ local ADDON, ns = ...
 
 -- point = anchor of the element AND of the screen; x, y = offset (pixels). w, h = size in pixels.
 -- after = laid out right of that element (bottom-left row); when = only with that option (chat = "tabs" | "side")
+ns.RAID40_H = 407          -- the 8 raid groups of the look: 8 x 50 + 7 x 1
 ns.LAYOUT = {
     -- top left: minimap column, stance bar beside it, LFG eye under it
     -- the minimap column ends above the raid frames (shorter on short screens)
     { key = "FMM:minimap", label = "Minimap", point = "TOPLEFT", x = 4, y = -4, w = 273,
       h = function(W, H, o)
-          if o.row == "narrow" then return math.min(603, H - 4 - (4 + o.chatH + 4 + 319) - 8) end
+          if o.row == "narrow" then return math.min(603, H - 4 - (4 + o.chatH + 4 + ns.RAID40_H) - 4) end   -- 0.4.0: above the 8 raid groups (was: above the party)
           -- wide: shorter only when the raid (at the party's place) reaches under the minimap column
           if W / 2 - (917 + 272) < 4 + 273 + 4 then return math.min(603, H - 4 - (480 - ns.BAND_DROP - o.dy + 305) - 8) end
           return 603
@@ -50,7 +51,7 @@ ns.LAYOUT = {
     { band = true, key = "UF:raid", label = "Raid 1-20", point = "BOTTOM", x = -917, y = 480, w = 544, h = 203, group = "group", when = { row = "wide" } },
     { band = true, key = "UF:raid2", label = "Raid 21-40", point = "BOTTOM", x = -917, y = 480, w = 544, h = 305, group = "group", when = { row = "wide" } },
     { key = "UF:raid", label = "Raid 1-20", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 203, group = "group", when = { row = "narrow" } },
-    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 305, group = "group", when = { row = "narrow" } },
+    { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = ns.RAID40_H, group = "group", when = { row = "narrow" } },
     -- bottom right: damage / healing / threat meters in a column against the edge; the Loot window (Free Chat's
     -- session window, shown only when there is loot) at their left, or on top of them when there is no room;
     -- bags and tooltips open above

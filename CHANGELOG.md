@@ -4,6 +4,7 @@
 - **Aura pack of your class** (new switch in the Layout step, on by default, needs Free Auras and ForeverAuras): after the reload the import window opens; click Import and the pack goes to its place on its own.
 - **One profile per class when needed**: a class whose pack shows the combo points (Rogue, Druid) gets its own profile ("Free UI Rogue") for the unit frames and the swing bars, so your other characters keep theirs.
 - **Data bar** as wide as the action bars above it, side bars included.
+- **1080p and 1200p screens**: the minimap column is shorter, so the raid frames above the chat (8 groups) are not hidden under it.
 - The class resource bar no longer touches the cast bar.
 
 ## Free UI 0.3.2

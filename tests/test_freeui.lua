@@ -68,6 +68,12 @@ for _, s in ipairs({ { 1920, 1080 }, { 2560, 1440 }, { 1920, 1200 }, { 2560, 108
         end
     end
 end
+-- 0.4.0: narrow screens: the minimap column ends above the 8 raid groups
+for _, h in ipairs({ 1080, 1200 }) do
+    local lay = ns.ComputeLayout(1920, h, { chat = "tabs" })
+    local mm, raid = lay["FMM:minimap"], lay["UF:raid2"]
+    eq("minimap above the raid " .. h, h - 4 - mm.h >= raid.y + raid.h, true)
+end
 -- the three steps
 SlashCmdList.FREEUI("layout")
 io.write(string.format("%d passed, %d failed\n", pass, fail))
