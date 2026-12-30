@@ -7,6 +7,7 @@
 - **1080p and 1200p screens**: the minimap column is shorter, so the raid frames above the chat (8 groups) are not hidden under it.
 - **Very wide screens (32:9)**: the party has room for its debuffs, and the raid sits further left and a little lower.
 - The class resource bar no longer touches the cast bar.
+- **Drop-down lists in Free Hub**: clicking a line of an open list works again.
 
 ## Free UI 0.3.2
 
