@@ -147,6 +147,72 @@ local function PlaceAll(db, places)
     return ok
 end
 
+-- ------------------------------------------------------------ the interface's size (0.4.0)
+-- FreeUICharDB.scale: 1, 1.1, 1.2 = size of the interface; "off" = the game's own scale; nil = 1 once the layout has
+-- been applied on this character, nothing before. The game puts its own scale back when it loads and when the
+-- resolution changes: ours is set again on those events, never in a fight (UIParent holds protected frames).
+function ns.CurrentSize()
+    local db = DB()
+    if type(db) ~= "table" then return nil end
+    if db.scale == "off" then return nil end
+    return tonumber(db.scale) or (db.frames and 1) or nil
+end
+local scalePending = false
+function ns.ApplyScale()
+    local size = ns.CurrentSize()
+    if not size or _G.ElvUI then return false end   -- ElvUI sets UIParent's scale itself
+    local _, H = ns.ScreenPixels()
+    if not H then return false end
+    local want = ns.ScaleFor(H, size)
+    if math.abs((UIParent:GetScale() or 0) - want) < 0.0005 then scalePending = false; return true end
+    if InCombatLockdown() then scalePending = true; return false end
+    scalePending = false
+    return (pcall(UIParent.SetScale, UIParent, want))
+end
+-- size = 1, 1.1, 1.2 or "off". The game's settings before the first change are kept (FreeUICharDB.scaleBefore).
+local function CVar(name) local ok, v = pcall(GetCVar, name); return ok and v or nil end
+function ns.SetSize(size)
+    local db = DB()
+    if type(db) ~= "table" or InCombatLockdown() then return false end
+    if size ~= "off" and not db.scaleBefore then
+        db.scaleBefore = { use = CVar("useUiScale"), value = CVar("uiScale"), scale = UIParent:GetScale() }
+    end
+    db.scale = size
+    if size == "off" then
+        local b = type(db.scaleBefore) == "table" and db.scaleBefore or {}
+        if b.use then pcall(SetCVar, "useUiScale", b.use) end
+        if b.value then pcall(SetCVar, "uiScale", b.value) end
+        -- 0.64 = the smallest scale the game takes for its setting
+        if not _G.ElvUI then pcall(UIParent.SetScale, UIParent, math.max(0.64, b.scale or tonumber(CVar("uiScale")) or 0.64)) end
+        db.scaleBefore = nil
+        return true
+    end
+    local _, H = ns.ScreenPixels()
+    if H and SetCVar then
+        pcall(SetCVar, "useUiScale", "1")
+        pcall(SetCVar, "uiScale", string.format("%.4f", ns.ScaleFor(H, size)))
+    end
+    return ns.ApplyScale()
+end
+-- the game keeps the chat windows as a share of the screen: after a change of size they are put back on the layout
+local function ChatBack()
+    local db = DB()
+    if type(db) ~= "table" or not db.frames or InCombatLockdown() then return end
+    local h = math.floor((UIParent:GetHeight() or 0) + 0.5)
+    if db.unitsHigh == h then return end
+    local hasChat = false
+    for _, id in ipairs(db.layoutDone and db.layoutDone.done or {}) do if id == "FreeChat" then hasChat = true end end
+    local lib = LibStub("LibFreeLayout-1.0", true)
+    local W, H = ns.ScreenPixels()
+    if hasChat and W and lib and lib.appliers and lib.appliers.FreeChat then
+        W, H = ns.UnitsFor(W, H, ns.CurrentSize() or 1)
+        local layout, _, o = ns.ComputeLayout(W, H, { chat = db.layoutChat or "tabs" })
+        if not pcall(lib.appliers.FreeChat, layout, o) then return end
+    end
+    db.unitsHigh = h
+end
+ns.ChatBack = ChatBack
+
 -- every frame back in its place (no-op without a saved layout)
 function ns.PlaceGameFrames()
     local db = DB()
@@ -188,11 +254,19 @@ end
 
 -- the occasions the game places its frames again
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED", "UI_SCALE_CHANGED",
+for _, e in ipairs({ "PLAYER_LOGIN", "LOADING_SCREEN_DISABLED", "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED", "UI_SCALE_CHANGED",
                      "DISPLAY_SIZE_CHANGED", "ADDON_LOADED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, name)
+    -- the scale first: the other addons place their frames from the size of the interface
+    if event ~= "ADDON_LOADED" or name == ADDON then
+        if event ~= "PLAYER_REGEN_ENABLED" or scalePending then ns.ApplyScale() end
+    end
+    if event == "PLAYER_LOGIN" or event == "LOADING_SCREEN_DISABLED" then
+        if event == "PLAYER_LOGIN" and ns.CurrentSize() then C_Timer.After(4, ChatBack) end
+        return
+    end
     if event == "ADDON_LOADED" then
         -- the damage meter and Details! load on their own: place their windows once they are made
         if name == "Blizzard_DamageMeter" and _G.DamageMeter and _G.DamageMeter.SetupSessionWindow and not hooked[_G.DamageMeter] then

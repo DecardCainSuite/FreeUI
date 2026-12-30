@@ -185,8 +185,17 @@ local function PackToInstall()
     if pack and not installed then return pack end
 end
 local function WantPack() return Choice("installPack", true) and PackToInstall() ~= nil end
+-- the size picked in the Layout step (applied by "Apply and reload"), else the one in use
+local function PickedSize()
+    local v = db and (db.size or (db.scale ~= "off" and db.scale))
+    v = tonumber(v) or 1
+    local W, H = ns.ScreenPixels()
+    return W and ns.SizeFits(W, H, v) and v or 1
+end
 local function LayoutOptions()
-    return ns.LayoutOptions(Choice("layoutChat", "tabs"), Choice("meters", Loaded("Details") and "details" or "game"), WantPack())
+    local o = ns.LayoutOptions(Choice("layoutChat", "tabs"), Choice("meters", Loaded("Details") and "details" or "game"), WantPack())
+    o.size = PickedSize()
+    return o
 end
 
 -- after the reload: ForeverAuras' import window opens on the pack (the player clicks Import), then the pack goes to
@@ -227,7 +236,7 @@ local function Apply(allChars)
         if r then
             log[#log + 1] = string.format("layout %dx%d: %s%s", r.W, r.H, table.concat(r.done, ", "),
                 #r.failed > 0 and (" | failed: " .. table.concat(r.failed, "; ")) or "")
-            if db then db.layoutDone = { done = r.done, failed = r.failed } end
+            if db then db.layoutDone = { done = r.done, failed = r.failed }; db.unitsHigh = math.floor(r.H + 0.5) end
         else log[#log + 1] = "layout not applied: " .. tostring(err) end
     end
     -- step 3: the game's settings, through Free Hub (it keeps the old values: "Restore my settings")
@@ -269,6 +278,8 @@ local function BuildPreview(parent, x, y, maxW, maxH)
         for _, t in ipairs(texts) do t:Hide() end
         local W, H = ns.ScreenPixels()
         if not W then box:SetSize(maxW, 60); info:SetText("Screen size unknown: pick it above."); return end
+        local screenW, screenH, size = W, H, PickedSize()
+        W, H = ns.UnitsFor(W, H, size)
         local out, left = ns.ComputeLayout(W, H, LayoutOptions())
         local k = math.min(maxW / W, maxH / H)
         box:SetSize(W * k, H * k)
@@ -290,7 +301,7 @@ local function BuildPreview(parent, x, y, maxW, maxH)
                 fs:ClearAllPoints(); fs:SetPoint("CENTER", t, "CENTER"); fs:SetText(v.label); fs:Show()
             end
         end
-        info:SetText(string.format("%d x %d pixels · pixel-perfect scale %.4f · %d frames placed%s", W, H, 768 / H, i,
+        info:SetText(string.format("%d x %d pixels · size %d%% (scale %.4f) · %d frames placed%s", screenW, screenH, size * 100, ns.ScaleFor(screenH, size), i,
             #left > 0 and (" · " .. #left .. " overlap(s)") or ""))
     end
     return box
@@ -345,7 +356,7 @@ local function Build()
     local Y = function(i) return kit:Y(i) end
     kit:SwitchRow(l, "Put everything on the Free UI layout", LX, 0, COLW,
         function() return Choice("layoutWanted", true) end, function(v) SetChoice("layoutWanted", v); kit:Refresh() end)
-    kit:Hint(l, "Pixel-perfect scale, every Free module on a \"Free UI\" profile (your profiles stay), the game's buffs, quests, meters and messages in their places.", LX, Y(2) + 14, COLW)
+    kit:Hint(l, "Every Free module on a \"Free UI\" profile (your profiles stay), the game's buffs, quests, meters and messages in their places.", LX, Y(2) + 14, COLW)
     local function screenItems()
         local out = { { key = "auto", label = "As the game gives it" } }
         for _, s in ipairs(SCREENS) do out[#out + 1] = { key = s[1] .. "x" .. s[2], label = s[1] .. " x " .. s[2] } end
@@ -376,7 +387,10 @@ local function Build()
             or (installed and ("Free Auras · " .. have.title .. " is already installed: the layout keeps its place."))
             or "Needs Free Auras and ForeverAuras.")
     end)
-    local preview = BuildPreview(l, LX, Y(5) - 8, kit.W - 2 * PAD, 494 - 150 - 40 - 40)
+    kit:Segmented(l, { { 1, "Size 100%" }, { 1.1, "Size 110%" }, { 1.2, "Size 120%" } }, LX, Y(5) - 4, COLW,
+        PickedSize, function(v) if db then db.size = v end; kit:Refresh() end)
+    kit:Hint(l, "100% = sharpest. Bigger sizes need a screen higher than 1080p. /freeui scale off = the game's own scale.", RX, Y(5) - 8, COLW)
+    local preview = BuildPreview(l, LX, Y(6) - 8, kit.W - 2 * PAD, 494 - 150 - 40 - 40 - 40)
     kit:OnRefresh(function() if preview:IsVisible() then preview.Draw() end end)
     preview:SetScript("OnShow", function() preview.Draw() end)
 
@@ -542,6 +556,23 @@ SlashCmdList.FREEUI = function(msg)
     msg = (msg or ""):lower()
     if msg:match("^%s*debug") then
         for _, l in ipairs((db and db.debug) or { "no Apply recorded yet" }) do Print(l) end
+        return
+    end
+    -- /freeui scale 100 | 110 | 120 | off: at once, without laying everything out again
+    local size = msg:match("^%s*scale%s*(%S*)")
+    if size then
+        local n = tonumber((size:gsub("%%", "")))
+        local known
+        local sw, sh = ns.ScreenPixels()
+        for _, s in ipairs(ns.SIZES) do if n and math.abs(s * 100 - n) < 0.5 then known = s end end
+        if size == "" then Print(string.format("scale %.4f, size %s. /freeui scale 100, 110, 120 or off.", UIParent:GetScale(), ns.CurrentSize() and (ns.CurrentSize() * 100 .. "%") or "off (the game's)"))
+        elseif InCombatLockdown() then Print("after this fight.")
+        elseif known and not ns.SizeFits(sw or 0, sh or 0, known) then Print("this screen is too small for that size: frames would overlap.")
+        elseif size == "off" or known then
+            ns.SetSize(known or "off")
+            if db then db.size = known end
+            Print((known and ("size " .. known * 100 .. "%.") or "the game's own scale is back.") .. " Type /reload to finish.")
+        else Print("/freeui scale 100, 110, 120 or off.") end
         return
     end
     if msg:match("^%s*layout") then ns.Open("layout") return end

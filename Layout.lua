@@ -359,6 +359,7 @@ function ns.PlacePack(opts)
     local W, H = ns.ScreenPixels()
     local LFL = LibStub("LibFreeLayout-1.0", true)
     if not (W and LFL and LFL.appliers) then return false end
+    W, H = ns.UnitsFor(W, H, ns.CurrentSize and ns.CurrentSize() or 1)
     local layout, _, o = ns.ComputeLayout(W, H, opts)
     o.only = "pack"
     for _, addon in ipairs({ "FreeAuras", "FreeUnitFrames" }) do
@@ -367,16 +368,29 @@ function ns.PlacePack(opts)
     return true
 end
 
+-- 0.4.0: the interface's size. The game does not go under a scale of 0.64 for its uiScale setting: at 1440 pixels
+-- high (0.5333 wanted) the interface was 1200 units high, everything 1.2 times too big (30/12). UIParent takes the
+-- real scale; Frames.lua keeps it. size = 1 (sharp), 1.1 or 1.2.
+ns.SIZES = { 1, 1.1, 1.2 }
+function ns.ScaleFor(H, size) return 768 / H * (size or 1) end
+-- a bigger interface needs the room of a 1080p screen, or frames overlap
+function ns.SizeFits(W, H, size) return size <= 1 or (W / size >= 1920 and H / size >= 1080) end
+-- the interface in units for a screen and a size (pure): the layout is computed on it, so everything still fits
+function ns.UnitsFor(W, H, size)
+    size = size or 1
+    return math.floor(W / size + 0.5), math.floor(H / size + 0.5)
+end
+
 -- puts every installed Free addon on the layout for this screen (out of combat; a reload follows):
 -- pixel-perfect scale, then each addon's applier (LibFreeLayout 2). Returns a short report.
 function ns.ApplyFreeLayout(opts)
     local W, H = ns.ScreenPixels()
     if not W then return nil, "screen size unknown (Free Hub's setup wizard can set it)" end
+    -- if SetCVar then pcall(SetCVar, "uiScale", string.format("%.4f", 768 / H)) end   -- 0.4.0: ns.SetSize (Frames.lua)
+    local size = opts and opts.size or 1
+    if ns.SetSize then ns.SetSize(size) end
+    W, H = ns.UnitsFor(W, H, size)
     local layout, _, o = ns.ComputeLayout(W, H, opts)
-    if SetCVar then
-        pcall(SetCVar, "useUiScale", "1")
-        pcall(SetCVar, "uiScale", string.format("%.4f", 768 / H))
-    end
     local LFL = LibStub("LibFreeLayout-1.0", true)
     if not LFL or not LFL.ApplyLayout then return nil, "LibFreeLayout 2 missing" end
     local done, failed = LFL:ApplyLayout(layout, o)

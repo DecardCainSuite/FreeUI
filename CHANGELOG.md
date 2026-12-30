@@ -7,6 +7,8 @@
 - **1080p and 1200p screens**: the minimap column is shorter, so the raid frames above the chat (8 groups) are not hidden under it.
 - **Very wide screens (32:9)**: the party has room for its debuffs, and the raid sits further left and a little lower.
 - The class resource bar no longer touches the cast bar.
+- **The right size on 1440p and 4K screens**: the game limits its own scale, so everything was bigger than planned (1.2 times at 1440p). Free UI now sets the real pixel-perfect scale and keeps it after a reload, a loading screen or a change of resolution.
+- **Size of the interface** (Layout step): 100%, 110% or 120%; the layout is computed for the size you pick. `/freeui scale 100`, `110` or `120` changes it at once, `/freeui scale off` gives the game its own scale back.
 - **Drop-down lists in Free Hub**: clicking a line of an open list works again.
 
 ## Free UI 0.3.2

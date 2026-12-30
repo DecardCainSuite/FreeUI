@@ -84,4 +84,52 @@ for _, s in ipairs({ { 5120, 1440, -803, -1165, 526 }, { 3440, 1440, -755, -917,
 end
 -- the three steps
 SlashCmdList.FREEUI("layout")
+-- 0.4.0: the interface's size. The game's own setting stops at 0.64; ours goes on UIParent and stays there
+do
+    local scale, inFight, cvars = 0.64, false, { useUiScale = "0", uiScale = "0.9" }
+    local function H() return 768 / scale end
+    UIParent.GetScale = function() return scale end
+    UIParent.SetScale = function(_, v) if inFight then error("protected") end scale = v end
+    UIParent.GetHeight = function() return H() end
+    GetCVar = function(k) return cvars[k] end
+    SetCVar = function(k, v) cvars[k] = v end
+    InCombatLockdown = function() return inFight end
+    local px = { 5120, 1440 }
+    ns.ScreenPixels = function() return px[1], px[2] end
+    local function units() return math.floor(H() + 0.5) end
+    local function drain() for _ = 1, 5 do local t = TIMERS or {}; TIMERS = {}; for _, f in ipairs(t) do pcall(f) end end end
+    local keep = FreeUICharDB
+    FreeUICharDB = {}
+    FIRE("PLAYER_LOGIN"); eq("no layout on this character: scale untouched", scale, 0.64)
+    FreeUICharDB = { frames = keep.frames, layoutChat = "side", layoutDone = { done = { "FreeChat" } } }
+    local chats = 0
+    L.appliers.FreeChat = function(layout, o) chats = chats + 1; CHATW = o.W end
+    FIRE("ADDON_LOADED", "FreeUI"); eq("layout already applied: 1440 units", units(), 1440)
+    FIRE("PLAYER_LOGIN"); drain(); eq("chat put back once", chats, 1); eq("chat for 5120 units", CHATW, 5120)
+    scale = 0.64; FIRE("PLAYER_LOGIN"); drain(); eq("set again after a reload", units(), 1440); eq("chat left alone", chats, 1)
+    scale = 0.64; FIRE("LOADING_SCREEN_DISABLED"); eq("after a loading screen", units(), 1440)
+    inFight = true; scale = 0.64; FIRE("UI_SCALE_CHANGED"); eq("nothing in a fight", scale, 0.64)
+    inFight = false; FIRE("PLAYER_REGEN_ENABLED"); eq("after the fight", units(), 1440)
+    px = { 1920, 1080 }; scale = 0.64; FIRE("DISPLAY_SIZE_CHANGED"); eq("1080p", units(), 1080)
+    px = { 3840, 2160 }; FIRE("DISPLAY_SIZE_CHANGED"); eq("4K", units(), 2160)
+    px = { 5120, 1440 }; FIRE("DISPLAY_SIZE_CHANGED")
+    SlashCmdList.FREEUI("scale 120"); eq("120%", units(), 1200); eq("120% kept", FreeUICharDB.scale, 1.2)
+    scale = 0.7; FIRE("PLAYER_ENTERING_WORLD"); eq("120% after a loading", units(), 1200)
+    SlashCmdList.FREEUI("scale off"); eq("off: the game's settings are back", cvars.useUiScale .. cvars.uiScale, "00.9")
+    scale = 0.77; FIRE("PLAYER_LOGIN"); eq("off stays off", scale, 0.77)
+    local r = ns.ApplyFreeLayout({ chat = "side", centre = "rogue", size = 1 })
+    eq("wizard 100%", r.W .. "x" .. r.H .. " " .. units(), "5120x1440 1440")
+    r = ns.ApplyFreeLayout({ chat = "side", centre = "rogue", size = 1.2 })
+    eq("wizard 120%", r.W .. "x" .. r.H .. " " .. units(), "4267x1200 1200")
+    ElvUI = {}; scale = 0.64; FIRE("PLAYER_LOGIN"); eq("ElvUI keeps the scale", scale, 0.64); ElvUI = nil
+    for _, sc in ipairs({ { 1920, 1080 }, { 2560, 1440 }, { 3440, 1440 }, { 5120, 1440 }, { 3840, 2160 } }) do
+        for _, size in ipairs(ns.SIZES) do if ns.SizeFits(sc[1], sc[2], size) then for _, chat in ipairs({ "tabs", "side" }) do for _, c in ipairs({ "rogue", "column" }) do
+            local w, h = ns.UnitsFor(sc[1], sc[2], size)
+            local _, left = ns.ComputeLayout(w, h, { chat = chat, centre = c })
+            eq("fits " .. sc[1] .. "x" .. sc[2] .. " " .. size .. " " .. chat .. " " .. c, table.concat(left, ","), "")
+        end end end end
+    end
+    eq("1080p: 100% only", ns.SizeFits(1920, 1080, 1.1), false); eq("1440p: 120%", ns.SizeFits(2560, 1440, 1.2), true)
+    FreeUICharDB = keep
+end
 io.write(string.format("%d passed, %d failed\n", pass, fail))
