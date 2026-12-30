@@ -13,5 +13,10 @@
   "file": "images/fui_3.png",
   "title": "The game menu, in the same look",
   "text": "The Escape menu gets the suite's graphite and ember style, with a Free UI button."
+ },
+ {
+  "file": "images/fui_4.png",
+  "title": "Set up in four steps",
+  "text": "Modules, layout, game settings and popups in one window, at your first login."
  }
 ]

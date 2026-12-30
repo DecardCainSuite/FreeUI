@@ -45,6 +45,22 @@
      "tag": "Game menu"
     }
    ]
+  },
+  {
+   "wide": true,
+   "title": "Set up in four steps",
+   "text": "Modules, layout, game settings and popups in one window, at your first login.",
+   "bullets": [
+    "The layout drawn for your screen",
+    "Three interface sizes, pixel-perfect",
+    "Nothing changes before Apply and reload"
+   ],
+   "shots": [
+    {
+     "id": "layout",
+     "what": "The Layout step"
+    }
+   ]
   }
  ]
 }
