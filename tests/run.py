@@ -18,4 +18,6 @@ ns = L.table()
 for rel in toc:
     run_file(os.path.join(addon_dir, rel), "FreeUI", ns)
 L.globals().NS = ns
+# a reload: the file runs again with fresh locals
+L.globals().LOAD = lambda rel: run_file(os.path.join(addon_dir, rel), "FreeUI", ns)
 run_file(test)

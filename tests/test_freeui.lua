@@ -132,4 +132,64 @@ do
     eq("1080p: 100% only", ns.SizeFits(1920, 1080, 1.1), false); eq("1440p: 120%", ns.SizeFits(2560, 1440, 1.2), true)
     FreeUICharDB = keep
 end
+-- 0.4.1: the game places the chat windows with its own scale (0.64) before ours is set
+do
+    local scale, inFight = 0.64, false
+    local px = { 5120, 1440 }
+    UIParent.GetScale = function() return scale end
+    UIParent.SetScale = function(_, v) scale = v end
+    UIParent.GetHeight = function() return 768 / scale end
+    UIParent.GetWidth = function() return 768 / scale * px[1] / px[2] end
+    InCombatLockdown = function() return inFight end
+    ns.ScreenPixels = function() return px[1], px[2] end
+    for _, f in ipairs(ALLFRAMES) do if f._events and f._events.UPDATE_FLOATING_CHAT_WINDOWS then f:SetScript("OnEvent", nil) end end
+    local info = { [1] = "Chat", [4] = "Guild", [5] = "Log", [6] = "Whispers" }
+    -- places saved by the game (shares of the screen, bottom left): windows of a 5120 x 1440 screen
+    local saved = { [4] = { 554 / 5120, 9 / 1440, 392, 190 }, [6] = { 958 / 5120, 9 / 1440, 392, 190 }, [5] = { 1362 / 5120, 9 / 1440, 392, 190 } }
+    GetChatWindowInfo = function(i) return info[i] or "", 14, 0, 0, 0, 0, info[i] and true or false end
+    GetChatWindowSavedPosition = function(i) if saved[i] then return "BOTTOMLEFT", saved[i][1], saved[i][2] end end
+    for i = 1, 10 do
+        local cf = _G["ChatFrame" .. i]
+        cf.SetPoint = function(s, _, _, _, x, y) s.x, s.y = x, y end
+        cf.SetSize = function(s, w, h) s.w, s.h = w, h end
+        cf.GetLeft = function(s) return s.x end; cf.GetBottom = function(s) return s.y end
+        cf.GetWidth = function(s) return s.w end; cf.GetHeight = function(s) return s.h end
+    end
+    FCF_SavePositionAndDimensions = function(cf) saved[cf._id] = { cf.x / UIParent:GetWidth(), cf.y / UIParent:GetHeight(), cf.w, cf.h } end
+    local function game() for i, s in pairs(saved) do local cf = _G["ChatFrame" .. i]; cf.x, cf.y, cf.w, cf.h = s[1] * UIParent:GetWidth(), s[2] * UIParent:GetHeight(), s[3], s[4] end end
+    local function drain() for _ = 1, 5 do local t = TIMERS or {}; TIMERS = {}; for _, f in ipairs(t) do pcall(f) end end end
+    local old
+    local function login()
+        if old then old:SetScript("OnEvent", nil) end
+        TIMERS = {}; LOAD("Frames.lua"); old = ALLFRAMES[#ALLFRAMES]
+        game(); FIRE("ADDON_LOADED", "FreeUI"); FIRE("UPDATE_CHAT_WINDOWS"); FIRE("PLAYER_LOGIN"); FIRE("PLAYER_ENTERING_WORLD"); drain()
+    end
+    local function xs() return string.format("%d %d %d", ChatFrame4.x + 0.5, ChatFrame6.x + 0.5, ChatFrame5.x + 0.5) end
+    local keep, applied = FreeUICharDB, 0
+    L.appliers.FreeChat = function(lay)
+        applied = applied + 1
+        for i, k in pairs({ [4] = "CHAT:guild", [6] = "CHAT:whisper", [5] = "CHAT:gains" }) do
+            local cf, e = _G["ChatFrame" .. i], lay[k]
+            cf.x, cf.y, cf.w, cf.h = e.x + 2, e.y + 5, e.w - 8, e.h - 41; FCF_SavePositionAndDimensions(cf)
+        end
+    end
+    FreeUICharDB = { frames = keep.frames, layoutChat = "side", layoutDone = { done = { "FreeChat" } }, unitsHigh = 1440 }
+    game(); eq("the defect: the game alone", xs(), "462 798 1135")
+    login(); eq("0.4.0 character: back on the layout", xs(), "554 958 1362"); eq("once", applied, 1)
+    for n = 1, 3 do FIRE("PLAYER_LOGOUT"); scale = 0.64; login(); eq("reload " .. n, xs(), "554 958 1362") end
+    ChatFrame5.x, ChatFrame5.y = 2000, 300; FCF_SavePositionAndDimensions(ChatFrame5)
+    FIRE("PLAYER_LOGOUT"); scale = 0.64; login(); eq("moved by hand: stays", xs(), "554 958 2000"); eq("its height too", ChatFrame5.y, 300)
+    FIRE("PLAYER_LOGOUT"); FreeUICharDB.chatRects.units = "x"; scale = 0.64; login(); eq("without our own record", xs(), "554 958 2000")
+    -- the game's settings follow the account: places written by another computer
+    FIRE("PLAYER_LOGOUT"); saved[6][1] = 0.02; scale = 0.64; login(); eq("places of another computer", xs(), "554 958 2000")
+    eq("no other layout", applied, 1)
+    -- a loading screen in the middle of the session: the scale is back, the windows too
+    scale = 0.64; game(); FIRE("LOADING_SCREEN_DISABLED"); drain(); eq("loading screen", xs(), "554 958 2000")
+    -- reload in a fight
+    FIRE("PLAYER_LOGOUT"); scale = 0.64; inFight = true; login(); inFight = false; FIRE("PLAYER_REGEN_ENABLED"); drain(); eq("after a fight", xs(), "554 958 2000")
+    -- another screen: same height, other width
+    FIRE("PLAYER_LOGOUT"); px = { 3440, 1440 }; scale = 0.64; login(); eq("other width: the layout again", applied, 2)
+    px = { 1920, 1080 }; FreeUICharDB.chatUnits, FreeUICharDB.unitsHigh = nil, 1080; login(); eq("1080p was right: untouched", applied, 2)
+    FreeUICharDB = keep
+end
 io.write(string.format("%d passed, %d failed\n", pass, fail))

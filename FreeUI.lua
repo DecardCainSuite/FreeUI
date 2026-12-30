@@ -236,7 +236,7 @@ local function Apply(allChars)
         if r then
             log[#log + 1] = string.format("layout %dx%d: %s%s", r.W, r.H, table.concat(r.done, ", "),
                 #r.failed > 0 and (" | failed: " .. table.concat(r.failed, "; ")) or "")
-            if db then db.layoutDone = { done = r.done, failed = r.failed }; db.unitsHigh = math.floor(r.H + 0.5) end
+            if db then db.layoutDone = { done = r.done, failed = r.failed }; db.unitsHigh = math.floor(r.H + 0.5); db.chatUnits, db.chatRects = string.format("%dx%d", r.W, r.H), nil end
         else log[#log + 1] = "layout not applied: " .. tostring(err) end
     end
     -- step 3: the game's settings, through Free Hub (it keeps the old values: "Restore my settings")

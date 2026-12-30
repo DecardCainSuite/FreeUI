@@ -167,7 +167,9 @@ function ns.ApplyScale()
     if math.abs((UIParent:GetScale() or 0) - want) < 0.0005 then scalePending = false; return true end
     if InCombatLockdown() then scalePending = true; return false end
     scalePending = false
-    return (pcall(UIParent.SetScale, UIParent, want))
+    local ok = pcall(UIParent.SetScale, UIParent, want)
+    if ok and ns.QueueChat then ns.QueueChat() end
+    return ok
 end
 -- size = 1, 1.1, 1.2 or "off". The game's settings before the first change are kept (FreeUICharDB.scaleBefore).
 local function CVar(name) local ok, v = pcall(GetCVar, name); return ok and v or nil end
@@ -195,11 +197,28 @@ function ns.SetSize(size)
     return ns.ApplyScale()
 end
 -- the game keeps the chat windows as a share of the screen: after a change of size they are put back on the layout
+-- 0.4.1: the width counts too (db.chatUnits), and a character laid out by 0.4.0 on a tall screen gets its windows back
+-- on the layout once: the places the game had kept for it were already wrong (see ReplayChat).
+local chatSettled, chatPending, backPending = false, false, false
+local function Units()
+    local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+    return string.format("%dx%d", math.floor(w + 0.5), math.floor(h + 0.5)), math.floor(h + 0.5)
+end
+local function ScaleReady()
+    local size = ns.CurrentSize()
+    local _, H = ns.ScreenPixels()
+    if not size or not H or _G.ElvUI then return false end
+    return math.abs((UIParent:GetScale() or 0) - ns.ScaleFor(H, size)) < 0.0005
+end
 local function ChatBack()
     local db = DB()
-    if type(db) ~= "table" or not db.frames or InCombatLockdown() then return end
-    local h = math.floor((UIParent:GetHeight() or 0) + 0.5)
-    if db.unitsHigh == h then return end
+    if type(db) ~= "table" or not db.frames then return end
+    if InCombatLockdown() then backPending = true; return end
+    backPending = false
+    local units, h = Units()
+    -- 0.64: the smallest scale the game sets itself; above it the game's places were right
+    if not db.chatUnits and db.unitsHigh == h and (UIParent:GetScale() or 1) >= 0.64 then db.chatUnits = units end
+    if db.chatUnits == units and db.unitsHigh == h then return end
     local hasChat = false
     for _, id in ipairs(db.layoutDone and db.layoutDone.done or {}) do if id == "FreeChat" then hasChat = true end end
     local lib = LibStub("LibFreeLayout-1.0", true)
@@ -209,9 +228,61 @@ local function ChatBack()
         local layout, _, o = ns.ComputeLayout(W, H, { chat = db.layoutChat or "tabs" })
         if not pcall(lib.appliers.FreeChat, layout, o) then return end
     end
-    db.unitsHigh = h
+    db.unitsHigh, db.chatUnits, db.chatRects = h, units, nil
 end
 ns.ChatBack = ChatBack
+
+-- 0.4.1: the game puts the undocked chat windows back at a share of the screen while it loads, before our scale is
+-- set: on a tall screen it counts with a smaller one (4267 units wide instead of 5120), and Guild, Whispers and Log
+-- came back closer together at each reload, under the main window. Once the scale is right they are put where they
+-- were left (db.chatRects, kept at logout: a move by hand stays), else at the game's own share of the real screen.
+-- Only SetPoint / SetSize on the windows: none of the game's chat functions is replaced or hooked.
+local function ReplayChat()
+    chatPending = false
+    local db = DB()
+    if type(db) ~= "table" or not GetChatWindowSavedPosition or not ScaleReady() then return end
+    if InCombatLockdown() then chatPending = true; return end
+    local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+    local rects = not chatSettled and type(db.chatRects) == "table" and db.chatRects.units == Units() and db.chatRects or {}
+    for i = 2, NUM_CHAT_WINDOWS or 10 do
+        local cf = _G["ChatFrame" .. i]
+        local name, _, _, _, _, _, shown = GetChatWindowInfo(i)
+        if cf and shown and not cf.isDocked and not cf.minimized and cf ~= _G.MOVING_CHATFRAME then
+            local r = rects[i]
+            if type(r) == "table" and r.name == name then
+                cf:ClearAllPoints()
+                cf:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", r.x, r.y)
+                cf:SetSize(r.w, r.h)
+                if FCF_SavePositionAndDimensions then pcall(FCF_SavePositionAndDimensions, cf) end
+            else
+                local point, x, y = GetChatWindowSavedPosition(i)
+                if point and x and y then
+                    cf:ClearAllPoints()
+                    cf:SetPoint(point, UIParent, point, x * W, y * H)
+                end
+            end
+        end
+    end
+end
+local chatQueued = false
+function ns.QueueChat()
+    if chatQueued then return end
+    chatQueued = true
+    C_Timer.After(0, function() chatQueued = false; ReplayChat() end)
+end
+local function KeepChat()
+    local db = DB()
+    if type(db) ~= "table" or not chatSettled or chatPending or backPending or not ScaleReady() then return end
+    local keep = { units = Units() }
+    for i = 2, NUM_CHAT_WINDOWS or 10 do
+        local cf = _G["ChatFrame" .. i]
+        local name, _, _, _, _, _, shown = GetChatWindowInfo(i)
+        if cf and shown and not cf.isDocked and not cf.minimized and cf:GetLeft() and cf:GetBottom() then
+            keep[i] = { name = name, x = cf:GetLeft(), y = cf:GetBottom(), w = cf:GetWidth(), h = cf:GetHeight() }
+        end
+    end
+    db.chatRects = keep
+end
 
 -- every frame back in its place (no-op without a saved layout)
 function ns.PlaceGameFrames()
@@ -255,16 +326,24 @@ end
 -- the occasions the game places its frames again
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "LOADING_SCREEN_DISABLED", "PLAYER_ENTERING_WORLD", "EDIT_MODE_LAYOUTS_UPDATED", "PLAYER_REGEN_ENABLED", "UI_SCALE_CHANGED",
-                     "DISPLAY_SIZE_CHANGED", "ADDON_LOADED" }) do
+                     "DISPLAY_SIZE_CHANGED", "ADDON_LOADED", "UPDATE_CHAT_WINDOWS", "UPDATE_FLOATING_CHAT_WINDOWS", "PLAYER_LOGOUT" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, name)
+    if event == "PLAYER_LOGOUT" then KeepChat(); return end
+    if event == "UPDATE_CHAT_WINDOWS" or event == "UPDATE_FLOATING_CHAT_WINDOWS" then
+        -- the game has just placed the chat windows; later in the session it does it with the right scale
+        if not chatSettled then ns.QueueChat() end
+        return
+    end
     -- the scale first: the other addons place their frames from the size of the interface
     if event ~= "ADDON_LOADED" or name == ADDON then
         if event ~= "PLAYER_REGEN_ENABLED" or scalePending then ns.ApplyScale() end
     end
     if event == "PLAYER_LOGIN" or event == "LOADING_SCREEN_DISABLED" then
-        if event == "PLAYER_LOGIN" and ns.CurrentSize() then C_Timer.After(4, ChatBack) end
+        if event == "PLAYER_LOGIN" and ns.CurrentSize() then
+            C_Timer.After(4, function() if not chatPending then chatSettled = true end; ChatBack() end)
+        end
         return
     end
     if event == "ADDON_LOADED" then
@@ -280,9 +359,12 @@ ev:SetScript("OnEvent", function(_, event, name)
     end
     if event == "PLAYER_REGEN_ENABLED" then
         if pending then ns.QueuePlace() end
+        if chatPending then ReplayChat(); chatSettled = true end
+        if backPending then ChatBack() end
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
+        if not chatSettled then ns.QueueChat(); C_Timer.After(1, function() if not chatSettled then ReplayChat() end end) end
         ns.QueuePlace(0.5); C_Timer.After(3, function() ns.PlaceGameFrames() end)
         if _G.DamageMeter and _G.DamageMeter.SetupSessionWindow and not hooked[_G.DamageMeter] then
             hooked[_G.DamageMeter] = true
