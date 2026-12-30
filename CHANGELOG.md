@@ -5,6 +5,7 @@
 - **One profile per class when needed**: a class whose pack shows the combo points (Rogue, Druid) gets its own profile ("Free UI Rogue") for the unit frames and the swing bars, so your other characters keep theirs.
 - **Data bar** as wide as the action bars above it, side bars included.
 - **1080p and 1200p screens**: the minimap column is shorter, so the raid frames above the chat (8 groups) are not hidden under it.
+- **Very wide screens (32:9)**: the party has room for its debuffs, and the raid sits further left and a little lower.
 - The class resource bar no longer touches the cast bar.
 
 ## Free UI 0.3.2

@@ -48,8 +48,10 @@ ns.LAYOUT = {
     -- (0.1.2: bar 5 is a fourth row of 12 under bar 4, see the centre)
     -- raid: party and raid never show together, so on wide screens the raid takes the party's place, left of the
     -- centre (its right edge where the party's is); narrow screens: above the chat, narrower cells
-    { band = true, key = "UF:raid", label = "Raid 1-20", point = "BOTTOM", x = -917, y = 480, w = 544, h = 203, group = "group", when = { row = "wide" } },
-    { band = true, key = "UF:raid2", label = "Raid 21-40", point = "BOTTOM", x = -917, y = 480, w = 544, h = 305, group = "group", when = { row = "wide" } },
+    -- far = { x, y } on very wide screens (o.far, 32:9): 0.4.0, the author's own places on 5120 x 1440 (30/12): the raid
+    -- further left and 47 px lower (its top at 526), above the extra chat windows
+    { band = true, key = "UF:raid", label = "Raid 1-20", point = "BOTTOM", x = -917, y = 480, far = { -1165, 433 }, w = 544, h = 203, group = "group", when = { row = "wide" } },
+    { band = true, key = "UF:raid2", label = "Raid 21-40", point = "BOTTOM", x = -917, y = 480, far = { -1165, 349 }, w = 544, h = 305, group = "group", when = { row = "wide" } },
     { key = "UF:raid", label = "Raid 1-20", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = 203, group = "group", when = { row = "narrow" } },
     { key = "UF:raid2", label = "Raid 21-40", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 480, h = ns.RAID40_H, group = "group", when = { row = "narrow" } },
     -- bottom right: damage / healing / threat meters in a column against the edge; the Loot window (Free Chat's
@@ -83,7 +85,7 @@ ns.LAYOUT = {
     { band = true, key = "UF:targettarget", label = "ToT", point = "BOTTOM", x = 365, y = 425, w = 120, h = 24 },
     { band = true, key = "UF:focus", label = "Focus", point = "BOTTOM", x = 611, y = 460, w = 200, h = 40 },
     { band = true, key = "UF:pet", label = "Pet", point = "BOTTOM", x = -365, y = 418, w = 120, h = 24 },
-    { band = true, key = "UF:party", label = "Party", point = "BOTTOM", x = -755, y = 480, w = 220, h = 319, group = "group", when = { row = "wide" } },
+    { band = true, key = "UF:party", label = "Party", point = "BOTTOM", x = -755, y = 480, far = { -803, 480 }, w = 220, h = 319, group = "group", when = { row = "wide" } },
     { key = "UF:party", label = "Party", point = "BOTTOMLEFT", x = 4, chatTop = true, w = 220, h = 319, group = "group", when = { row = "narrow" } },
     -- 0.4.0: the centre has two arrangements (opts.centre).
     --   "column", every class: swing bars, cast bar, class resource, then the one-column aura pack growing upward;
@@ -149,6 +151,7 @@ end
 local BARS_HALF = 280 + 4                -- half the width of the centre bars (the data bar, the widest) and a margin
 local SIDE_W, BAR5_W, LOOT_W = 400, 0, 400     -- 0.1.2: bar 5 no longer beside the chat (was 28)
 local RAID_LEFT = 917 + 272              -- the wide raid's left edge, from the centre
+local FAR_LEFT = 1165 + 272              -- the same on very wide screens: only where it stays clear of the main chat
 -- short screens (1080p, 1200p): the centre band 120 px lower, a 444 x 210 chat
 local SHORT_H, SHORT_DY = 1300, 0
 function ns.LayoutFit(W, H, chat)
@@ -156,6 +159,7 @@ function ns.LayoutFit(W, H, chat)
     local chatW, chatH = short and 444 or 544, short and 210 or 231
     local room = W / 2 - BARS_HALF      -- from one edge to the centre bars
     local row = (W / 2 - RAID_LEFT) < 4 and "narrow" or "wide"
+    local far = W / 2 - FAR_LEFT >= 4 + chatW + 4
     local pack, loot = 0, nil
     if chat == "side" then
         local used = 4 + chatW + 4
@@ -168,7 +172,7 @@ function ns.LayoutFit(W, H, chat)
     loot = loot or "tab"            -- otherwise the Log window is a tab of the main chat
     -- the meters: a block of the chat's size against the right edge, 3 windows
     local meter = math.floor((chatW - 8) / 3)
-    return { row = row, chat = chat, pack = pack, loot = loot, meter = meter, short = short, chatW = chatW, chatH = chatH,
+    return { row = row, far = far, chat = chat, pack = pack, loot = loot, meter = meter, short = short, chatW = chatW, chatH = chatH,
              dy = short and SHORT_DY or 0 }
 end
 
@@ -215,6 +219,7 @@ function ns.ComputeLayout(W, H, opts)
             if c.key == "CHAT:main" then c.w, c.h = o.chatW, o.chatH end
             if c.pack then c.h = o.chatH end
             if c.chatTop then c.y = 4 + o.chatH + 4 end
+            if c.far and o.far then c.x, c.y = c.far[1], c.far[2] end
             -- short screens: the centre band (unit frames, cast bars, swing, auras) 120 px lower
             if o.dy > 0 and c.point == "BOTTOM" and c.y >= 300 then c.y = c.y - o.dy end
             if c.band then c.y = c.y - ns.BAND_DROP end

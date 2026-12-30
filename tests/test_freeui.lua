@@ -74,6 +74,14 @@ for _, h in ipairs({ 1080, 1200 }) do
     local mm, raid = lay["FMM:minimap"], lay["UF:raid2"]
     eq("minimap above the raid " .. h, h - 4 - mm.h >= raid.y + raid.h, true)
 end
+-- 0.4.0: very wide screens: party and raid at the author's places (5120 x 1440); the other wide screens keep theirs
+for _, s in ipairs({ { 5120, 1440, -803, -1165, 526 }, { 3440, 1440, -755, -917, 573 }, { 2560, 1440, -755, -917, 573 } }) do
+    local lay = ns.ComputeLayout(s[1], s[2], { chat = "side", centre = "rogue" })
+    local party, raid = lay["UF:party"], lay["UF:raid"]
+    eq("party " .. s[1], party.x, s[3])
+    eq("raid " .. s[1], raid.x, s[4])
+    eq("raid top " .. s[1], raid.y + raid.h, s[5])
+end
 -- the three steps
 SlashCmdList.FREEUI("layout")
 io.write(string.format("%d passed, %d failed\n", pass, fail))
