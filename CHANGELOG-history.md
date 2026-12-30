@@ -2,6 +2,12 @@
 
 Newest first. Each section is what was sent to CurseForge.
 
+## Free UI 0.4.1
+
+- **Chat windows side by side** no longer overlap after a reload on tall screens (1440p and more): the game placed them before the interface had its real size, a little closer together each time. They now come back where you left them.
+- The first login puts the chat windows of an affected character back on the layout once. A window you move afterwards stays where you put it.
+- **Another screen**: the chat windows are placed again when the width of the screen changes too, not only its height.
+
 ## Free UI 0.4.0
 
 - **Aura packs have their place**: with the Free Auras rogue pack, the layout keeps its place under the character. The swing bars go right above the action bars and the cast bar above the pack, so nothing is drawn over it any more.
