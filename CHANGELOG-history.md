@@ -2,6 +2,19 @@
 
 Newest first. Each section is what was sent to CurseForge.
 
+## Free UI 0.4.0
+
+- **Aura packs have their place**: with the Free Auras rogue pack, the layout keeps its place under the character. The swing bars go right above the action bars and the cast bar above the pack, so nothing is drawn over it any more.
+- **Aura pack of your class** (new switch in the Layout step, on by default, needs Free Auras and ForeverAuras): after the reload the import window opens; click Import and the pack goes to its place on its own.
+- **One profile per class when needed**: a class whose pack shows the combo points (Rogue, Druid) gets its own profile ("Free UI Rogue") for the unit frames and the swing bars, so your other characters keep theirs.
+- **Data bar** as wide as the action bars above it, side bars included.
+- **1080p and 1200p screens**: the minimap column is shorter, so the raid frames above the chat (8 groups) are not hidden under it.
+- **Very wide screens (32:9)**: the party has room for its debuffs, and the raid sits further left and a little lower.
+- The class resource bar no longer touches the cast bar.
+- **The right size on 1440p and 4K screens**: the game limits its own scale, so everything was bigger than planned (1.2 times at 1440p). Free UI now sets the real pixel-perfect scale and keeps it after a reload, a loading screen or a change of resolution.
+- **Size of the interface** (Layout step): 100%, 110% or 120%; the layout is computed for the size you pick. `/freeui scale 100`, `110` or `120` changes it at once, `/freeui scale off` gives the game its own scale back.
+- **Drop-down lists in Free Hub**: clicking a line of an open list works again.
+
 ## Free UI 0.3.2
 
 - **Narrower options**: rows, tabs and the side list are tighter, so the options fit in a much smaller Free Hub window.
