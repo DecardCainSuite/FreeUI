@@ -1,4 +1,5 @@
 local ns = NS
+function UnitClass() return "Rogue", "ROGUE", 4 end
 local pass, fail = 0, 0
 local function eq(n, g, w) if g == w then pass = pass + 1 else fail = fail + 1; io.write("FAIL " .. n .. "\n   got:  " .. tostring(g) .. "\n   want: " .. tostring(w) .. "\n") end end
 local state = { FreeBars = { installed = true, enabled = true }, FreeBags = { installed = true, enabled = false },
@@ -45,6 +46,34 @@ local alerts = ns.GAME_FRAMES
 local nAlerts = 0
 for _, g in ipairs(alerts) do if g.key == "GF:alerts" then nAlerts = nAlerts + #g.frames end end
 eq("no alert frame placed", nAlerts, 0)
+-- 0.4.0: the aura pack decides how the centre is arranged
+local installed = false
+local function Api(key, title, combo) return { ClassPack = function(c) return { key = key, title = title, class = c, classTitle = title, combo = combo }, installed end } end
+eq("no Free Auras", ns.PackOptions("ROGUE", nil, true).centre, "column")
+eq("pack not wanted", ns.PackOptions("ROGUE", Api("rogue", "Rogue", true), false).centre, "column")
+local po = ns.PackOptions("ROGUE", Api("rogue", "Rogue", true), true)
+eq("rogue to install", po.centre .. "/" .. po.profile .. "/" .. tostring(po.comboInPack), "rogue/Free UI Rogue/false")
+installed = true
+eq("rogue installed", ns.PackOptions("ROGUE", Api("rogue", "Rogue", true), false).comboInPack, true)
+po = ns.PackOptions("WARRIOR", Api("warrior", "Warrior", false), false)
+eq("warrior", po.centre .. "/" .. tostring(po.profile) .. "/" .. tostring(po.comboInPack), "column/nil/nil")
+-- no overlap on any screen, for both arrangements; the rogue pack keeps its own place
+for _, s in ipairs({ { 1920, 1080 }, { 2560, 1440 }, { 1920, 1200 }, { 2560, 1080 }, { 3440, 1440 }, { 5120, 1440 } }) do
+    for _, centre in ipairs({ "column", "rogue" }) do
+        for _, chat in ipairs({ "tabs", "side" }) do
+            local lay, left = ns.ComputeLayout(s[1], s[2], { chat = chat, centre = centre })
+            eq("overlaps " .. s[1] .. "x" .. s[2] .. " " .. centre .. " " .. chat, table.concat(left, ","), "")
+            eq("rogue place " .. centre, lay["FA:rogue"] and lay["FA:rogue"].y, centre == "rogue" and 195 or nil)
+            eq("column place " .. centre, lay["FA:column"] and lay["FA:column"].y, centre == "column" and 270 or nil)
+        end
+    end
+end
+-- 0.4.0: narrow screens: the minimap column ends above the 8 raid groups
+for _, h in ipairs({ 1080, 1200 }) do
+    local lay = ns.ComputeLayout(1920, h, { chat = "tabs" })
+    local mm, raid = lay["FMM:minimap"], lay["UF:raid2"]
+    eq("minimap above the raid " .. h, h - 4 - mm.h >= raid.y + raid.h, true)
+end
 -- the three steps
 SlashCmdList.FREEUI("layout")
 io.write(string.format("%d passed, %d failed\n", pass, fail))
