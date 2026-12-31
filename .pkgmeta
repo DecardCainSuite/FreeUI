@@ -21,6 +21,10 @@ required-dependencies:
   - free-data-bars
   - free-threat
   - free-qol
+  - freeauction
+  - freerank
+  - freebis
+  - free-bugs
 
 ignore:
   - README.md
