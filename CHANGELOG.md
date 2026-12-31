@@ -1,3 +1,7 @@
+## Free UI 0.4.2
+
+- **New icon**: the whole Free suite has new icons, one object per addon in the same colours. Update Free Hub too: the setup window shows its icons.
+
 ## Free UI 0.4.1
 
 - **Chat windows side by side** no longer overlap after a reload on tall screens (1440p and more): the game placed them before the interface had its real size, a little closer together each time. They now come back where you left them.
