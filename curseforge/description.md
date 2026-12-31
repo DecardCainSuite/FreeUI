@@ -1,38 +1,56 @@
 # Free UI
 
-**The whole Free suite in one install**, for WoW Forever (1.60.1).
+My addons, installed together and placed for your screen.
 
-Install Free UI and the CurseForge app brings every module of the suite with it. At your first login, one window in four steps opens:
+![Free UI in a fight](https://raw.githubusercontent.com/DecardCainSuite/FreeUI/main/curseforge/page/combat.webp)
 
-1. **Modules**: every Free addon with its icon, a line on what it does and a switch.
-2. **Layout**: the Free UI layout, placed for your screen size (unit frames, bars, chat, minimap, meters and the game's own frames), with a map of the result. Pick the size of the interface (100, 110 or 120 %), the chat in one window or side by side, the damage meter, and the aura pack of your class.
-3. **Game settings**: the settings most players change, each one with its current and recommended value.
-4. **Popups**: hide the game's toasts, boss banner, zone text or talking head (all off by default).
+### Set up in a few minutes
 
-Press **Apply and reload**, done.
+The CurseForge app installs the modules for you. At your first login, choose the ones you want, pick a layout, and reload.
 
-## What you get
+![Choosing modules, then the layout](https://raw.githubusercontent.com/DecardCainSuite/FreeUI/main/curseforge/page/setup.gif)
 
-- **Free Hub**: one minimap button and one window for every option of the suite, plus a setup wizard that places the frames for your screen.
-- **Unit Frames**, **Action Bars** (with a key binding mode), **Nameplates** (with a live preview), **Chat**, **Bags** (and the bank), **Tooltip**, **Data Bars**, **Swing Timer**, **Threat**, **Auras**, **Quality of Life**, **Group Finder** and **Guild** tools.
-- **A sharp interface**: the real pixel-perfect scale, also on 1440p and 4K screens where the game stops too early, kept after a reload or a change of resolution.
-- **Game menu (Escape)** in the suite's colours, with a **Free UI** button that opens the suite's options, as ElvUI does (`/freeui menu` turns it off).
-- One look everywhere: graphite and ember orange, clean 1-pixel borders, and the same options windows in every module (a side list of short pages, every control aligned).
+You get unit frames, action bars, nameplates, chat, bags, tooltips, data bars, a minimap, swing timers, threat, aura packs, a group finder and guild tools. Free Auction, FreeRank, FreeBiS and Free Bugs are installed too. Switch off what you don't need, for this character only.
 
-## Good to know
+### Your screen
 
-- Switched-off modules are disabled for this character only and can come back any time: Free Hub > Free UI, or `/freeui` (the switches are the same as in the Free Hub list).
-- Free UI warns you when another addon already does a module's job (ElvUI, Bartender4, Dominos, Plater, Chattynator, Bagnon...): keep one of the two.
-- The layout keeps the centre of the screen tidy: swing timers, cast bar and class power above the action bars, the Free Auras class column above them, player and target frames on both sides; nothing overlaps on any screen size.
-- Nothing moves in a fight: the frames Free UI places wait for the end of combat.
-- The font you already use in the unit frames, bars and nameplates is kept.
-- Each module is also on CurseForge on its own, if you only want one.
+The layout adapts to your resolution, from 1080p to ultrawide, and stays sharp on 1440p and 4K. Interface too small? Try 110 or 120%.
 
-## Commands
+### The game menu too
 
-- `/freeui` — open the setup window
-- `/freeui layout` — open it on the Layout step
-- `/freeui scale 100`, `110` or `120` — size of the interface; `/freeui scale off` gives the game its own scale back
-- `/freeui menu` — the game menu in the suite's colours, on or off
+![The game menu with a Free UI button](https://raw.githubusercontent.com/DecardCainSuite/FreeUI/main/curseforge/page/menu.webp)
 
-Made by DecardCain for the guild Cain. Questions and ideas: the Discord of the Free suite.
+`/freeui menu` gives you the original back.
+
+### Before you install
+
+If you already use ElvUI, Bartender4, Plater, Bagnon or something similar, Free UI will tell you which modules do the same job. Keep one of the two.
+
+Only want one of the modules? Each one is on CurseForge on its own.
+
+`/freeui` opens the setup again at any time.
+
+## What's new
+
+**0.4.1**
+
+- Chat windows no longer overlap after a reload on 1440p and larger screens
+
+**0.4.0**
+
+- The right size on 1440p and 4K, with a choice of 100, 110 or 120%
+- The aura pack of your class gets its place in the layout
+- More room for the party and the raid on very wide screens
+
+---
+
+Found a bug, or something missing? Tell me in the comments or on [GitHub](https://github.com/DecardCainSuite/FreeUI/issues).
+
+Most windows on this page are drawn from the addon's own code, with sample data.
+
+
+## Support my work
+
+I make these addons on my own and they are free. If they are useful to you and you want to help, thank you!
+
+[![Ko-fi](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/kofi.png)](https://ko-fi.com/decardcain)[![PayPal](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/paypal.png)](https://paypal.me/flocautank)
